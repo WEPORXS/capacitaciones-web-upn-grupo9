@@ -25,7 +25,7 @@ import {
 })
 export class ApiService {
   private http = inject(HttpClient);
-  private baseUrl = 'http://localhost:8088/api/v1';
+  private baseUrl = 'https://capacitaciones-api-upn-grupo9-production.up.railway.app/api/v1'
 
   // ==========================================
   // 1. MÓDULO CAPACITACIONES (/api/v1/capacitaciones)
