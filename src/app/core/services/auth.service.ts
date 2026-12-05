@@ -10,7 +10,7 @@ import { LoginRequest, LoginResponse } from '../models/api.models';
 export class AuthService {
   private http = inject(HttpClient);
   private router = inject(Router);
-  private apiUrl = 'http://localhost:8088/api/v1/auth';
+  private apiUrl = 'https://capacitaciones-api-upn-grupo9-production.up.railway.app/api/v1/auth';
 
   login(credentials: LoginRequest): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${this.apiUrl}/login`, credentials).pipe(
