@@ -1,0 +1,418 @@
+.cap-workspace {
+  background-color: #f8fafc;
+  min-height: calc(100vh - 140px);
+  padding: 2rem 0 3rem;
+}
+
+.cap-container {
+  max-width: 1340px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+.cap-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.2rem;
+}
+
+.cap-subtitle {
+  font-size: 0.9rem;
+  color: #64748b;
+  margin-bottom: 0;
+}
+
+.btn-cap-wine {
+  background-color: #9b111e;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 0.56rem 1.15rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 2px 6px rgba(155, 17, 30, 0.18);
+  transition: background-color 0.15s ease;
+}
+
+.btn-cap-wine:hover:not(:disabled) {
+  background-color: #7f0e18;
+  color: #ffffff;
+}
+
+/* Barra unificada de búsqueda y filtros estilo SaaS */
+.cap-filter-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 0.85rem 1.15rem;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.025);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.35rem;
+}
+
+.cap-search-box {
+  position: relative;
+  flex: 1 1 240px;
+}
+
+.cap-search-box i {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  font-size: 0.88rem;
+}
+
+.cap-search-input {
+  width: 100%;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.5rem 0.85rem 0.5rem 2.2rem;
+  font-size: 0.85rem;
+  color: #0f172a;
+  outline: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.cap-search-input:focus {
+  background: #ffffff;
+  border-color: #94a3b8;
+}
+
+.cap-select {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.48rem 1.9rem 0.48rem 0.8rem;
+  font-size: 0.83rem;
+  color: #334155;
+  font-weight: 500;
+}
+
+/* Layout dinámico: Grid de cursos + Panel derecho (Evaluaciones recientes o Drawer Nuevo/Editar) */
+.cap-split-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+.cap-main-col {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.cap-side-col {
+  width: 340px;
+  flex-shrink: 0;
+}
+
+.cap-side-col.drawer-mode {
+  width: 395px;
+}
+
+/* Tarjeta moderna de curso */
+.saas-course-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  overflow: hidden;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.saas-course-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.06);
+  border-color: #cbd5e1;
+}
+
+.video-thumb {
+  height: 150px;
+  position: relative;
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.video-thumb::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.22) 0%, rgba(15, 23, 42, 0.68) 100%);
+}
+
+.play-circle {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1.8px solid rgba(255, 255, 255, 0.9);
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(4px);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  position: relative;
+  z-index: 2;
+  transition: all 0.18s ease;
+}
+
+.saas-course-card:hover .play-circle {
+  background: #9b111e;
+  border-color: #9b111e;
+  transform: scale(1.07);
+}
+
+.level-tag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.24rem 0.62rem;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
+.level-basico {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.level-intermedio {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+}
+
+.level-avanzado {
+  background-color: #ffe4e6;
+  color: #be123c;
+}
+
+.code-tag-overlay {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  z-index: 2;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.62);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.cap-group-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 0.71rem;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.cap-group-chip.assigned {
+  background: #fff1f2;
+  border-color: #fecdd3;
+  color: #9f1239;
+}
+
+.cap-icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+  transition: all 0.14s ease;
+}
+
+.cap-icon-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.cap-icon-btn.danger:hover {
+  background: #fff1f2;
+  color: #be123c;
+}
+
+.btn-open-course {
+  background: #0f172a;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.38rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+}
+
+.btn-open-course:hover {
+  background: #9b111e;
+  color: #ffffff;
+}
+
+/* Panel lateral limpio (Últimas Evaluaciones o Drawer Crear/Editar Curso) */
+.cap-side-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.35rem;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  position: sticky;
+  top: 1.25rem;
+}
+
+.drawer-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+}
+
+.cap-field-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 0.3rem;
+  display: block;
+}
+
+.cap-input {
+  width: 100%;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.84rem;
+  color: #0f172a;
+  transition: all 0.15s ease;
+}
+
+.cap-input:focus {
+  background: #ffffff;
+  border-color: #9b111e;
+  box-shadow: 0 0 0 3px rgba(155, 17, 30, 0.1);
+  outline: none;
+}
+
+.seg-mode-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #f1f5f9;
+  padding: 3px;
+  border-radius: 9px;
+  gap: 3px;
+}
+
+.seg-mode-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.38rem 0.35rem;
+  border-radius: 7px;
+  transition: all 0.14s ease;
+}
+
+.seg-mode-btn.active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.recent-eval-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.recent-eval-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.mini-score-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.mini-score-pill.passed {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.mini-score-pill.failed {
+  background: #ffe4e6;
+  color: #be123c;
+}
+
+.cap-pagination-bar {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 0.8rem 1.15rem;
+  margin-top: 1.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+@media (max-width: 992px) {
+  .cap-split-layout {
+    flex-direction: column-reverse;
+  }
+
+  .cap-side-col,
+  .cap-side-col.drawer-mode {
+    width: 100%;
+  }
+
+  .cap-side-card {
+    position: static;
+  }
+}

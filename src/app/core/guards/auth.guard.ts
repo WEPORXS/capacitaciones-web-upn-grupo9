@@ -13,3 +13,15 @@ export const authGuard: CanActivateFn = () => {
   router.navigate(['/login']);
   return false;
 };
+
+export const gestorPerfilesGuard: CanActivateFn = () => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+
+  if (authService.isLoggedIn() && (authService.hasRole('ADMIN') || authService.hasRole('CREADOR'))) {
+    return true;
+  }
+
+  router.navigate(['/capacitaciones']);
+  return false;
+};

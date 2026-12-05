@@ -1,0 +1,546 @@
+<div class="eval-workspace">
+  <div class="eval-container">
+
+    <!-- ========================================================= -->
+    <!-- VISTA PARA ADMIN Y CREADOR: RESULTADOS POR CAPACITACIÓN   -->
+    <!-- ========================================================= -->
+    @if (esGestor()) {
+      <!-- Cabecera + Botón de Reporte Consolidado -->
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+          <h2 class="eval-title">Resultados por Capacitación</h2>
+          <p class="eval-subtitle">
+            Supervisa quiénes ya rindieron el examen, sus notas, quiénes están pendientes y descarga reportes.
+          </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+          @if (cursoDetalle(); as cursoSel) {
+            <button type="button" class="btn-eval-outline" (click)="seleccionarCurso(null)">
+              <i class="bi bi-arrow-left"></i> Todos los cursos
+            </button>
+            <button type="button" class="btn-eval-outline" (click)="imprimirReportePdf(cursoSel)">
+              <i class="bi bi-filetype-pdf text-danger"></i> Imprimir / PDF
+            </button>
+            <button type="button" class="btn-eval-wine"
+                    [disabled]="descargandoCsv()"
+                    (click)="descargarExcelCsv(cursoSel.capacitacionId, cursoSel.codigo)">
+              <i class="bi bi-file-earmark-spreadsheet"></i>
+              {{ descargandoCsv() ? 'Generando...' : 'Descargar Excel (.csv)' }}
+            </button>
+          } @else {
+            <button type="button" class="btn-eval-wine"
+                    [disabled]="descargandoCsv() || reportesCursos().length === 0"
+                    (click)="descargarExcelCsv()">
+              <i class="bi bi-download"></i>
+              {{ descargandoCsv() ? 'Generando...' : 'Descargar Consolidado Excel (.csv)' }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (mensajeError()) {
+        <div class="alert alert-warning py-2 px-3 small border-0 shadow-sm rounded-3 mb-4">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ mensajeError() }}
+        </div>
+      }
+
+      <!-- 3 TARJETAS KPI DINÁMICAS (GLOBAL O DEL CURSO ELEGIDO) -->
+      @let kpi = kpiGestor();
+      <div class="eval-kpi-grid">
+        <div class="eval-kpi-card">
+          <div class="eval-kpi-top">
+            <span class="eval-kpi-label">{{ kpi.titulo1 }}</span>
+            <span class="eval-kpi-icon"><i class="bi bi-clipboard-check"></i></span>
+          </div>
+          <div class="eval-kpi-value">
+            {{ kpi.valor1 }}@if (kpi.unidad1) { <span class="eval-kpi-unit">{{ kpi.unidad1 }}</span> }
+          </div>
+          <div class="eval-kpi-caption">{{ kpi.sub1 }}</div>
+        </div>
+
+        <div class="eval-kpi-card">
+          <div class="eval-kpi-top">
+            <span class="eval-kpi-label">{{ kpi.titulo2 }}</span>
+            <span class="eval-kpi-icon"><i class="bi bi-graph-up-arrow"></i></span>
+          </div>
+          <div class="eval-kpi-value">
+            {{ kpi.valor2 }}<span class="eval-kpi-unit">/ 20</span>
+          </div>
+          <div class="eval-kpi-caption">{{ kpi.sub2 }}</div>
+        </div>
+
+        <div class="eval-kpi-card">
+          <div class="eval-kpi-top">
+            <span class="eval-kpi-label">{{ kpi.titulo3 }}</span>
+            <span class="eval-kpi-icon"><i class="bi bi-check-circle"></i></span>
+          </div>
+          <div class="eval-kpi-value">
+            {{ kpi.valor3 }}<span class="eval-kpi-unit">%</span>
+          </div>
+          <div class="eval-kpi-caption">{{ kpi.sub3 }}</div>
+        </div>
+      </div>
+
+      <!-- SELECTOR RÁPIDO DE CAPACITACIÓN -->
+      <div class="eval-directory-card mb-4">
+        <div class="eval-filter-bar border-bottom-0">
+          <div class="d-flex align-items-center gap-2 flex-wrap flex-grow-1">
+            <span class="small fw-semibold" style="color: #475569;">
+              <i class="bi bi-mortarboard me-1"></i>Ver resultados de:
+            </span>
+            <select class="form-select eval-select flex-grow-1" style="max-width: 460px;"
+                    [ngModel]="cursoSeleccionadoId()"
+                    (ngModelChange)="seleccionarCurso($event)">
+              <option [ngValue]="null">Todas las capacitaciones (Vista resumen)</option>
+              @for (rep of reportesCursos(); track rep.capacitacionId) {
+                <option [ngValue]="rep.capacitacionId">
+                  {{ rep.codigo }} — {{ rep.titulo }} ({{ rep.totalEvaluados }}/{{ rep.totalAsignados }} evaluados)
+                </option>
+              }
+            </select>
+          </div>
+
+          @if (!cursoDetalle()) {
+            <div class="eval-search-box" style="max-width: 320px;">
+              <i class="bi bi-search"></i>
+              <input type="text"
+                     class="eval-search-input"
+                     placeholder="Buscar capacitación o instructor..."
+                     [ngModel]="busquedaCurso()"
+                     (ngModelChange)="busquedaCurso.set($event)">
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- A) VISTA RESUMEN: 1 FILA POR CAPACITACIÓN (CERO REPETICIONES) -->
+      @if (!cursoDetalle()) {
+        <div class="eval-directory-card">
+          <div class="eval-card-topbar">
+            <span class="fw-semibold" style="color: #0f172a; font-size: 0.94rem;">
+              Resumen por capacitación
+            </span>
+            <span style="font-size: 0.8rem; color: #94a3b8;">
+              {{ reportesCursosFiltrados().length }} capacitación(es)
+            </span>
+          </div>
+
+          @if (cargandoReportes()) {
+            <div class="text-center py-5 text-secondary small">
+              <span class="spinner-border spinner-border-sm me-2"></span> Cargando resultados por capacitación...
+            </div>
+          } @else {
+            <div class="table-responsive">
+              <table class="eval-table">
+                <thead>
+                  <tr>
+                    <th>Capacitación</th>
+                    <th>Instructor / Destinatarios</th>
+                    <th>Evaluados / Pendientes</th>
+                    <th>Promedio</th>
+                    <th>Aprobación</th>
+                    <th class="text-end">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (rep of reportesCursosFiltrados(); track rep.capacitacionId) {
+                    <tr>
+                      <td>
+                        <div style="font-size: 0.74rem; color: #94a3b8; font-weight: 600;">{{ rep.codigo }}</div>
+                        <div class="fw-semibold cursor-pointer" style="color: #0f172a;"
+                             (click)="seleccionarCurso(rep.capacitacionId)">
+                          {{ rep.titulo }}
+                        </div>
+                      </td>
+
+                      <td>
+                        <div style="color: #334155; font-weight: 500;">{{ rep.nombreCreador }}</div>
+                        <div style="font-size: 0.75rem; color: #94a3b8;">{{ rep.destinatarioResumen }}</div>
+                      </td>
+
+                      <td>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                          <strong style="color: #0f172a;">{{ rep.totalEvaluados }} / {{ rep.totalAsignados }}</strong>
+                          @if (rep.totalPendientes > 0) {
+                            <span class="eval-status-pill pending" style="padding: 1px 8px; font-size: 0.68rem;">
+                              {{ rep.totalPendientes }} pend.
+                            </span>
+                          }
+                        </div>
+                        <div class="progress-mini">
+                          <div class="progress-mini-fill" [style.width.%]="porcentajeAvance(rep)"></div>
+                        </div>
+                      </td>
+
+                      <td style="white-space: nowrap;">
+                        @if (rep.totalEvaluados > 0) {
+                          <strong style="color: #0f172a;">{{ rep.promedioNotas.toFixed(1) }}</strong>
+                          <span style="color: #94a3b8; font-size: 0.8rem;"> / 20</span>
+                        } @else {
+                          <span style="color: #94a3b8;">—</span>
+                        }
+                      </td>
+
+                      <td>
+                        @if (rep.totalEvaluados > 0) {
+                          <span class="eval-status-pill" [ngClass]="rep.tasaAprobacion >= 60 ? 'passed' : 'failed'">
+                            <span class="eval-status-dot"></span>
+                            {{ rep.tasaAprobacion.toFixed(0) }}% ({{ rep.totalAprobados }}/{{ rep.totalEvaluados }})
+                          </span>
+                        } @else {
+                          <span class="eval-status-pill pending">
+                            <span class="eval-status-dot"></span> Sin intentos
+                          </span>
+                        }
+                      </td>
+
+                      <td class="text-end" style="white-space: nowrap;">
+                        <div class="d-inline-flex align-items-center gap-1">
+                          <button type="button"
+                                  class="btn-eval-outline py-1 px-2"
+                                  style="font-size: 0.78rem;"
+                                  (click)="seleccionarCurso(rep.capacitacionId)">
+                            <i class="bi bi-people"></i> Ver alumnos
+                          </button>
+                          <button type="button"
+                                  class="eval-icon-btn"
+                                  title="Descargar reporte Excel (.csv)"
+                                  (click)="descargarExcelCsv(rep.capacitacionId, rep.codigo)">
+                            <i class="bi bi-file-earmark-spreadsheet text-success"></i>
+                          </button>
+                          <button type="button"
+                                  class="eval-icon-btn"
+                                  title="Imprimir / Guardar PDF"
+                                  (click)="imprimirReportePdf(rep)">
+                            <i class="bi bi-filetype-pdf text-danger"></i>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="6" class="text-center py-5 text-muted small">
+                        No se encontraron capacitaciones para mostrar resultados.
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- B) VISTA DETALLE DE UNA CAPACITACIÓN: ALUMNOS EVALUADOS + PENDIENTES -->
+      @if (cursoDetalle(); as cursoSel) {
+        <div class="eval-directory-card">
+          <div class="eval-card-topbar">
+            <div>
+              <div style="font-size: 0.75rem; color: #94a3b8; font-weight: 600;">
+                {{ cursoSel.codigo }} · Instructor: {{ cursoSel.nombreCreador }} · Nota mín: {{ cursoSel.notaMinima }}/20
+              </div>
+              <div class="fw-bold" style="color: #0f172a; font-size: 1.05rem;">
+                {{ cursoSel.titulo }}
+              </div>
+              <div style="font-size: 0.78rem; color: #64748b;">
+                Destinatarios: {{ cursoSel.destinatarioResumen }}
+              </div>
+            </div>
+
+            <div class="eval-seg-tabs">
+              <button type="button" class="eval-seg-btn"
+                      [class.active]="filtroEstadoDetalle() === 'TODOS'"
+                      (click)="filtroEstadoDetalle.set('TODOS')">
+                Todos ({{ cursoSel.totalAsignados }})
+              </button>
+              <button type="button" class="eval-seg-btn"
+                      [class.active]="filtroEstadoDetalle() === 'APROBADO'"
+                      (click)="filtroEstadoDetalle.set('APROBADO')">
+                Aprobados ({{ cursoSel.totalAprobados }})
+              </button>
+              <button type="button" class="eval-seg-btn"
+                      [class.active]="filtroEstadoDetalle() === 'DESAPROBADO'"
+                      (click)="filtroEstadoDetalle.set('DESAPROBADO')">
+                Desaprobados ({{ cursoSel.totalDesaprobados }})
+              </button>
+              <button type="button" class="eval-seg-btn"
+                      [class.active]="filtroEstadoDetalle() === 'PENDIENTE'"
+                      (click)="filtroEstadoDetalle.set('PENDIENTE')">
+                Pendientes ({{ cursoSel.totalPendientes }})
+              </button>
+            </div>
+          </div>
+
+          <div class="eval-filter-bar">
+            <div class="eval-search-box">
+              <i class="bi bi-search"></i>
+              <input type="text"
+                     class="eval-search-input"
+                     placeholder="Buscar alumno por nombre o correo..."
+                     [ngModel]="busquedaAlumnoDetalle()"
+                     (ngModelChange)="busquedaAlumnoDetalle.set($event)">
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="eval-table">
+              <thead>
+                <tr>
+                  <th>Alumno</th>
+                  <th>Correo corporativo</th>
+                  <th>Puntaje</th>
+                  <th>Estado</th>
+                  <th>Fecha de evaluación</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (al of alumnosDetalleFiltrados(); track al.alumnoId) {
+                  <tr>
+                    <td>
+                      <div class="d-flex align-items-center gap-2">
+                        <span class="eval-avatar">{{ obtenerIniciales(al.nombreAlumno) }}</span>
+                        <div>
+                          <div class="fw-semibold" style="color: #0f172a;">{{ al.nombreAlumno }}</div>
+                          @if (al.intentosRegistrados > 1) {
+                            <div style="font-size: 0.72rem; color: #94a3b8;">
+                              Mejor nota de {{ al.intentosRegistrados }} registros históricos
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    </td>
+
+                    <td style="color: #475569;">{{ al.emailAlumno }}</td>
+
+                    <td style="white-space: nowrap;">
+                      @if (al.puntaje !== null && al.puntaje !== undefined) {
+                        <strong style="color: #0f172a; font-size: 0.96rem;">{{ al.puntaje }}</strong>
+                        <span style="color: #94a3b8; font-size: 0.8rem;"> / 20</span>
+                      } @else {
+                        <span style="color: #94a3b8;">Sin rendir</span>
+                      }
+                    </td>
+
+                    <td>
+                      <span class="eval-status-pill"
+                            [class.passed]="al.estado === 'APROBADO'"
+                            [class.failed]="al.estado === 'DESAPROBADO'"
+                            [class.pending]="al.estado === 'PENDIENTE'">
+                        <span class="eval-status-dot"></span>
+                        {{ al.estado }}
+                      </span>
+                    </td>
+
+                    <td style="color: #475569; white-space: nowrap;">
+                      @if (al.fechaEvaluacion) {
+                        {{ al.fechaEvaluacion | date:'dd/MM/yyyy' }}
+                        <span style="font-size: 0.74rem; color: #94a3b8; margin-left: 4px;">
+                          {{ al.fechaEvaluacion | date:'HH:mm' }}
+                        </span>
+                      } @else {
+                        <span style="color: #94a3b8;">Pendiente</span>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="text-center py-5 text-muted small">
+                      No hay alumnos en este filtro para esta capacitación.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    }
+
+    <!-- ========================================================= -->
+    <!-- VISTA PERSONAL PARA EL ALUMNO                             -->
+    <!-- ========================================================= -->
+    @if (!esGestor()) {
+      <div class="mb-4">
+        <h2 class="eval-title">Mis Evaluaciones y Notas</h2>
+        <p class="eval-subtitle">
+          Consulta tus calificaciones vigesimales y el estado de tus evaluaciones rendidas.
+        </p>
+      </div>
+
+      @if (mensajeError()) {
+        <div class="alert alert-warning py-2 px-3 small border-0 shadow-sm rounded-3 mb-4">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ mensajeError() }}
+        </div>
+      }
+
+      @if (ultimoResultado(); as resInmediato) {
+        <div class="eval-directory-card p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div>
+            <span class="eval-status-pill mb-2" [ngClass]="resInmediato.aprobado ? 'passed' : 'failed'">
+              <span class="eval-status-dot"></span>
+              {{ resInmediato.aprobado ? 'EXAMEN APROBADO' : 'EXAMEN DESAPROBADO' }}
+            </span>
+            <h5 class="fw-bold mb-1" style="color: #0f172a;">{{ resInmediato.tituloCapacitacion }}</h5>
+            <div class="small" style="color: #64748b;">
+              Nota mínima requerida: {{ resInmediato.notaMinimaRequerida }} / 20 · Intento único registrado
+            </div>
+          </div>
+          <div class="eval-kpi-value">
+            {{ resInmediato.puntaje }}<span class="eval-kpi-unit">/ 20</span>
+          </div>
+        </div>
+      }
+
+      @if (cursoActivo() && preguntas().length > 0 && !yaRindioCursoActivo()) {
+        <div class="eval-directory-card p-4 mb-4">
+          <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
+            <div>
+              <div class="small text-secondary">{{ cursoActivo()?.codigo }}</div>
+              <h5 class="fw-bold mb-0" style="color: #0f172a;">{{ cursoActivo()?.titulo }}</h5>
+            </div>
+            <span class="eval-status-pill failed">Intento Único</span>
+          </div>
+
+          <form (ngSubmit)="enviarExamen()">
+            @for (p of preguntas(); track p.preguntaId; let i = $index) {
+              <div class="mb-4 pb-3 border-bottom">
+                <p class="fw-semibold mb-2" style="color: #0f172a;">{{ i + 1 }}. {{ p.enunciado }}</p>
+                <div class="row g-2">
+                  @for (letra of ['A', 'B', 'C', 'D']; track letra) {
+                    <div class="col-md-6">
+                      <label class="d-flex align-items-center p-2 px-3 border rounded-3 cursor-pointer"
+                             [style.backgroundColor]="respuestasMarcadas[p.preguntaId!] === letra ? '#f8fafc' : '#ffffff'"
+                             [style.borderColor]="respuestasMarcadas[p.preguntaId!] === letra ? '#0f172a' : '#e2e8f0'">
+                        <input type="radio"
+                               class="form-check-input me-2 mt-0"
+                               [name]="'preg_' + p.preguntaId"
+                               [value]="letra"
+                               [(ngModel)]="respuestasMarcadas[p.preguntaId!]"
+                               required>
+                        <span class="small"><strong>{{ letra }})</strong> {{ obtenerTextoOpcion(p, letra) }}</span>
+                      </label>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+            <div class="text-end">
+              <button type="submit" class="btn-eval-wine px-4">
+                Enviar Evaluación Definitiva
+              </button>
+            </div>
+          </form>
+        </div>
+      }
+
+      <div class="eval-kpi-grid">
+        <div class="eval-kpi-card">
+          <div class="eval-kpi-top">
+            <span class="eval-kpi-label">Evaluaciones rendidas</span>
+            <span class="eval-kpi-icon"><i class="bi bi-clipboard-check"></i></span>
+          </div>
+          <div class="eval-kpi-value">{{ totalEvaluacionesAlumno() }}</div>
+          <div class="eval-kpi-caption">Intentos registrados</div>
+        </div>
+
+        <div class="eval-kpi-card">
+          <div class="eval-kpi-top">
+            <span class="eval-kpi-label">Mi promedio</span>
+            <span class="eval-kpi-icon"><i class="bi bi-graph-up-arrow"></i></span>
+          </div>
+          <div class="eval-kpi-value">
+            {{ promedioAlumno() }}<span class="eval-kpi-unit">/ 20</span>
+          </div>
+          <div class="eval-kpi-caption">Escala de calificación de 0 a 20</div>
+        </div>
+
+        <div class="eval-kpi-card">
+          <div class="eval-kpi-top">
+            <span class="eval-kpi-label">Tasa de aprobación</span>
+            <span class="eval-kpi-icon"><i class="bi bi-check-circle"></i></span>
+          </div>
+          <div class="eval-kpi-value">
+            {{ tasaAprobacionAlumno() }}<span class="eval-kpi-unit">%</span>
+          </div>
+          <div class="eval-kpi-caption">
+            {{ totalAprobadosAlumno() }} de {{ totalEvaluacionesAlumno() }} cursos aprobados
+          </div>
+        </div>
+      </div>
+
+      <div class="eval-directory-card">
+        <div class="eval-card-topbar">
+          <span class="fw-semibold" style="color: #0f172a; font-size: 0.94rem;">Mi historial de calificaciones</span>
+          <span style="font-size: 0.8rem; color: #94a3b8;">{{ historialPropioFiltrado().length }} evaluaciones</span>
+        </div>
+
+        <div class="eval-filter-bar">
+          <div class="eval-search-box">
+            <i class="bi bi-search"></i>
+            <input type="text"
+                   class="eval-search-input"
+                   placeholder="Buscar por código o nombre del curso..."
+                   [ngModel]="busquedaAlumnoPropio()"
+                   (ngModelChange)="busquedaAlumnoPropio.set($event)">
+          </div>
+
+          <select class="form-select eval-select" style="width: auto; min-width: 170px;"
+                  [ngModel]="filtroEstadoPropio()"
+                  (ngModelChange)="filtroEstadoPropio.set($event)">
+            <option value="TODOS">Todos los estados</option>
+            <option value="APROBADO">Aprobados</option>
+            <option value="DESAPROBADO">Desaprobados</option>
+          </select>
+        </div>
+
+        <div class="table-responsive">
+          <table class="eval-table">
+            <thead>
+              <tr>
+                <th>Curso</th>
+                <th>Instructor</th>
+                <th>Fecha</th>
+                <th>Puntaje</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (ev of historialPropioFiltrado(); track ev.evaluacionId) {
+                <tr>
+                  <td>
+                    @if (ev.codigoCapacitacion) {
+                      <div style="font-size: 0.74rem; color: #94a3b8; font-weight: 600;">{{ ev.codigoCapacitacion }}</div>
+                    }
+                    <div class="fw-semibold" style="color: #0f172a;">{{ ev.tituloCapacitacion }}</div>
+                  </td>
+                  <td style="color: #475569;">{{ ev.nombreCreador || 'Sistema SHOHÍN' }}</td>
+                  <td style="color: #475569; white-space: nowrap;">
+                    {{ ev.fechaEvaluacion | date:'dd/MM/yyyy HH:mm' }}
+                  </td>
+                  <td style="white-space: nowrap;">
+                    <strong style="color: #0f172a;">{{ ev.puntaje }}</strong>
+                    <span style="color: #94a3b8; font-size: 0.8rem;"> / 20</span>
+                  </td>
+                  <td>
+                    <span class="eval-status-pill" [ngClass]="ev.aprobado ? 'passed' : 'failed'">
+                      <span class="eval-status-dot"></span>
+                      {{ ev.aprobado ? 'APROBADO' : 'DESAPROBADO' }}
+                    </span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="text-center py-5 text-muted small">
+                    Aún no has rendido evaluaciones.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+  </div>
+</div>

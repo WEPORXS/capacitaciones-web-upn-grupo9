@@ -1,0 +1,179 @@
+.shohin-topbar {
+  background-color: #8b0d18;
+  font-size: 0.78rem;
+}
+
+.shohin-logo-title {
+  font-size: 1.55rem;
+  line-height: 1;
+  color: #7a7e85;
+  letter-spacing: 1px;
+}
+
+.shohin-logo-subtitle {
+  font-size: 0.55rem;
+  color: #9b111e;
+  letter-spacing: 1.1px;
+}
+
+.shohin-navbar {
+  background-color: #4a4d50;
+}
+
+.shohin-nav-items {
+  letter-spacing: 0.6px;
+}
+
+/* Menú único desplegable de perfil */
+.user-menu-wrapper {
+  position: relative;
+}
+
+.user-profile-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px 5px 6px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.user-profile-trigger:hover,
+.user-profile-trigger.open {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.user-avatar-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.user-avatar-circle.lg {
+  width: 40px;
+  height: 40px;
+  font-size: 0.84rem;
+}
+
+.user-avatar-circle.tone-admin {
+  background: #ffe4e6;
+  color: #9f1239;
+}
+
+.user-avatar-circle.tone-creador {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.user-trigger-text {
+  line-height: 1.15;
+}
+
+.user-trigger-name {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.user-trigger-role {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #64748b;
+  letter-spacing: 0.03em;
+}
+
+.user-dropdown-card {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 265px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+  z-index: 1050;
+  overflow: hidden;
+}
+
+.user-dropdown-header {
+  padding: 0.95rem 1rem;
+  background: #f8fafc;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.dropdown-role-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.dropdown-role-pill.admin {
+  background: #ffe4e6;
+  color: #be123c;
+}
+
+.dropdown-role-pill.creador {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.dropdown-role-pill.alumno {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.user-dropdown-body {
+  padding: 0.45rem;
+}
+
+.user-dropdown-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: #1e293b;
+  text-align: left;
+  transition: background-color 0.12s ease;
+}
+
+.user-dropdown-item:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.user-dropdown-item.danger {
+  color: #be123c;
+}
+
+.user-dropdown-item.danger:hover {
+  background: #fff1f2;
+  color: #9f1239;
+}
+
+.user-dropdown-divider {
+  height: 1px;
+  background: #f1f5f9;
+  margin: 0.35rem 0.4rem;
+}

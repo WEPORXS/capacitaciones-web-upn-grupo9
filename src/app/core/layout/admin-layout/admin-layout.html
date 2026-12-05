@@ -1,0 +1,182 @@
+<!-- Franja Roja Superior estilo SHOHÍN -->
+<div class="text-white py-1 px-4 small d-flex justify-content-between align-items-center shohin-topbar">
+  <span><strong>SHOHÍN S.A.</strong> · PLATAFORMA CLOUD DE CAPACITACIÓN SEGURA CON IA</span>
+  <span>ESPAÑOL / INGLÉS</span>
+</div>
+
+<!-- Cabecera Blanca Central con Logo SHOHÍN y Menú Desplegable Único de Perfil -->
+<div class="bg-white py-3 border-bottom">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <a class="text-decoration-none d-flex align-items-center" routerLink="/capacitaciones">
+      <svg width="46" height="34" viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg" class="me-2">
+        <path d="M22 6L38 24L22 42L6 24L22 6Z" stroke="#9B111E" stroke-width="5.5" stroke-linejoin="round"/>
+        <path d="M36 6L52 24L36 42" stroke="#9B111E" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <div class="fw-bolder shohin-logo-title">SHOHÍN</div>
+        <div class="fw-bold text-uppercase shohin-logo-subtitle">TERMINAL DE CARGA AÉREA</div>
+      </div>
+    </a>
+
+    <!-- BOTÓN ÚNICO DESPLEGABLE DE PERFIL (NOMBRE + ROL + CAMBIAR CLAVE + SALIR) -->
+    @if (authService.getCurrentUser(); as user) {
+      <div class="user-menu-wrapper" (click)="$event.stopPropagation()">
+        <button type="button"
+                class="user-profile-trigger"
+                [class.open]="menuPerfilAbierto()"
+                (click)="alternarMenuPerfil($event)">
+          <span class="user-avatar-circle"
+                [class.tone-admin]="user.rol === 'ADMIN'"
+                [class.tone-creador]="user.rol === 'CREADOR'">
+            {{ obtenerIniciales(user.nombreCompleto) }}
+          </span>
+          <div class="user-trigger-text text-start">
+            <div class="user-trigger-name">{{ user.nombreCompleto }}</div>
+            <div class="user-trigger-role">{{ user.rol }}</div>
+          </div>
+          <i class="bi ms-1 text-secondary"
+             [ngClass]="menuPerfilAbierto() ? 'bi-chevron-up' : 'bi-chevron-down'"
+             style="font-size: 0.75rem;"></i>
+        </button>
+
+        @if (menuPerfilAbierto()) {
+          <div class="user-dropdown-card">
+            <div class="user-dropdown-header">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="user-avatar-circle lg"
+                      [class.tone-admin]="user.rol === 'ADMIN'"
+                      [class.tone-creador]="user.rol === 'CREADOR'">
+                  {{ obtenerIniciales(user.nombreCompleto) }}
+                </span>
+                <div class="text-truncate">
+                  <div class="fw-bold text-truncate" style="color: #0f172a; font-size: 0.9rem;">
+                    {{ user.nombreCompleto }}
+                  </div>
+                  <div class="text-truncate" style="color: #64748b; font-size: 0.76rem;">
+                    {{ user.email }}
+                  </div>
+                </div>
+              </div>
+              <span class="dropdown-role-pill"
+                    [class.admin]="user.rol === 'ADMIN'"
+                    [class.creador]="user.rol === 'CREADOR'"
+                    [class.alumno]="user.rol === 'ALUMNO'">
+                <i class="bi bi-shield-check me-1"></i>Rol: {{ user.rol }}
+              </span>
+            </div>
+
+            <div class="user-dropdown-body">
+              <button type="button" class="user-dropdown-item" (click)="abrirModalMiClave()">
+                <i class="bi bi-key"></i>
+                <span>Cambiar contraseña</span>
+              </button>
+
+              <div class="user-dropdown-divider"></div>
+
+              <button type="button" class="user-dropdown-item danger" (click)="cerrarSesion()">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Cerrar sesión</span>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Barra de Navegación Gris Carbón estilo SHOHÍN -->
+<nav class="navbar navbar-expand navbar-dark py-2 shadow-sm shohin-navbar">
+  <div class="container justify-content-center">
+    <div class="navbar-nav gap-4 text-uppercase small fw-semibold shohin-nav-items">
+      <a class="nav-link" routerLink="/capacitaciones" routerLinkActive="text-white fw-bold border-bottom border-danger border-2">
+        <i class="bi bi-mortarboard me-1"></i>Capacitaciones
+      </a>
+      <span class="text-secondary align-self-center">/</span>
+      <a class="nav-link" routerLink="/evaluaciones" routerLinkActive="text-white fw-bold border-bottom border-danger border-2">
+        <i class="bi bi-award me-1"></i>Evaluaciones y Notas
+      </a>
+      @if (authService.hasRole('ADMIN') || authService.hasRole('CREADOR')) {
+        <span class="text-secondary align-self-center">/</span>
+        <a class="nav-link" routerLink="/perfiles" routerLinkActive="text-white fw-bold border-bottom border-danger border-2">
+          <i class="bi bi-people me-1"></i>{{ authService.hasRole('ADMIN') ? 'Usuarios y Grupos' : 'Mis Alumnos y Grupos' }}
+        </a>
+      }
+    </div>
+  </div>
+</nav>
+
+<!-- Área dinámica donde cargan los módulos hijos -->
+<main>
+  <router-outlet />
+</main>
+
+<!-- Modal limpio para cambiar mi propia contraseña -->
+@if (modalMiClaveAbierto()) {
+  <div class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
+       style="background: rgba(15, 23, 42, 0.58); z-index: 1080;"
+       (click)="cerrarModalMiClave()">
+    <div class="bg-white rounded-4 shadow-lg w-100" style="max-width: 430px;" (click)="$event.stopPropagation()">
+      <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+        <div>
+          <h6 class="fw-bold mb-0" style="color: #0f172a;">
+            <i class="bi bi-key-fill text-danger me-2"></i>Cambiar mi contraseña
+          </h6>
+          <small style="color: #64748b;">{{ authService.getCurrentUser()?.email }}</small>
+        </div>
+        <button type="button" class="btn btn-sm btn-light border" (click)="cerrarModalMiClave()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-4">
+        @if (mensajeMiClave()) {
+          <div class="alert alert-success py-2 small border-0">{{ mensajeMiClave() }}</div>
+        }
+        @if (errorMiClave()) {
+          <div class="alert alert-danger py-2 small border-0">{{ errorMiClave() }}</div>
+        }
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Contraseña actual *</label>
+          <input [type]="verClaves() ? 'text' : 'password'" class="form-control form-control-sm"
+                 [(ngModel)]="passwordActualInput"
+                 placeholder="Ingrese su contraseña actual">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Nueva contraseña segura *</label>
+          <input [type]="verClaves() ? 'text' : 'password'" class="form-control form-control-sm"
+                 [(ngModel)]="nuevaPasswordInput"
+                 placeholder="Mín. 8 caracteres, mayús., minús., núm. y símbolo">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Confirmar nueva contraseña *</label>
+          <input [type]="verClaves() ? 'text' : 'password'" class="form-control form-control-sm"
+                 [(ngModel)]="confirmarPasswordInput"
+                 placeholder="Repita la nueva contraseña">
+        </div>
+
+        <div class="form-check">
+          <input type="checkbox" class="form-check-input" id="checkVerClaves"
+                 [checked]="verClaves()"
+                 (change)="verClaves.set(!verClaves())">
+          <label class="form-check-label small text-secondary" for="checkVerClaves">
+            Mostrar contraseñas
+          </label>
+        </div>
+      </div>
+
+      <div class="px-4 py-3 border-top bg-light rounded-bottom-4 d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cerrarModalMiClave()">Cerrar</button>
+        <button type="button" class="btn btn-sm btn-danger px-4 fw-semibold"
+                style="background: #9b111e; border: none;"
+                [disabled]="guardandoMiClave()"
+                (click)="guardarMiNuevaClave()">
+          {{ guardandoMiClave() ? 'Guardando...' : 'Actualizar Contraseña' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

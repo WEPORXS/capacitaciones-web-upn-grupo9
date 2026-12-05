@@ -1,15 +1,47 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/guards/auth.guard';
-import { LoginComponent } from './pages/login/login.component';
-import { CapacitacionesComponent } from './pages/capacitaciones/capacitaciones.component';
-import { EvaluacionesComponent } from './pages/evaluaciones/evaluaciones.component';
-import { PerfilesComponent } from './pages/perfiles/perfiles.component';
+import { authGuard, gestorPerfilesGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
-  { path: 'login', component: LoginComponent },
-  { path: 'capacitaciones', component: CapacitacionesComponent, canActivate: [authGuard] },
-  { path: 'evaluaciones', component: EvaluacionesComponent, canActivate: [authGuard] },
-  { path: 'perfiles', component: PerfilesComponent, canActivate: [authGuard] },
-  { path: '', redirectTo: 'capacitaciones', pathMatch: 'full' },
-  { path: '**', redirectTo: 'capacitaciones' }
+  {
+    path: 'login',
+    loadComponent: () =>
+      import('./features/auth/pages/login/login').then((m) => m.Login)
+  },
+  {
+    path: '',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./core/layout/admin-layout/admin-layout').then((m) => m.AdminLayout),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        redirectTo: 'capacitaciones'
+      },
+      {
+        path: 'capacitaciones',
+        loadComponent: () =>
+          import('./features/capacitaciones/pages/capacitacion/capacitacion').then(
+            (m) => m.Capacitacion
+          )
+      },
+      {
+        path: 'evaluaciones',
+        loadComponent: () =>
+          import('./features/evaluaciones/pages/evaluacion/evaluacion').then(
+            (m) => m.Evaluacion
+          )
+      },
+      {
+        path: 'perfiles',
+        canActivate: [gestorPerfilesGuard],
+        loadComponent: () =>
+          import('./features/perfiles/pages/perfil/perfil').then((m) => m.Perfil)
+      }
+    ]
+  },
+  {
+    path: '**',
+    redirectTo: 'capacitaciones'
+  }
 ];

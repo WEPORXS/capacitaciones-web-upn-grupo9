@@ -1,0 +1,539 @@
+.perfiles-workspace {
+  background-color: #f8fafc;
+  min-height: calc(100vh - 140px);
+  padding: 2rem 0 3rem;
+}
+
+.perfiles-container {
+  max-width: 1340px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+.perfiles-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.2rem;
+}
+
+.perfiles-subtitle {
+  font-size: 0.9rem;
+  color: #64748b;
+  margin-bottom: 0;
+}
+
+/* Segmented Tabs estilo Figma Make */
+.saas-tabs {
+  display: inline-flex;
+  background: #eef2f6;
+  padding: 4px;
+  border-radius: 10px;
+  gap: 4px;
+}
+
+.saas-tab-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 0.42rem 0.9rem;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.16s ease;
+}
+
+.saas-tab-btn:hover {
+  color: #0f172a;
+}
+
+.saas-tab-btn.active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.saas-tab-count {
+  font-size: 0.72rem;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.saas-tab-btn.active .saas-tab-count {
+  background: #ffe4e6;
+  color: #9b111e;
+}
+
+/* Botón primario vino SHOHÍN estilo Figma Make */
+.btn-saas-wine {
+  background-color: #9b111e;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 0.55rem 1.15rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 2px 6px rgba(155, 17, 30, 0.18);
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.btn-saas-wine:hover:not(:disabled) {
+  background-color: #7f0e18;
+  color: #ffffff;
+}
+
+.btn-saas-wine:disabled {
+  opacity: 0.65;
+}
+
+/* Layout dinámico: Directorio principal + Panel derecho bajo demanda */
+.perfiles-split-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+.perfiles-main-col {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.perfiles-side-drawer {
+  width: 380px;
+  flex-shrink: 0;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+  padding: 1.5rem;
+  position: sticky;
+  top: 1.25rem;
+}
+
+.drawer-icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+}
+
+/* Tarjeta blanca principal del directorio */
+.saas-directory-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  overflow: hidden;
+}
+
+.saas-card-topbar {
+  padding: 1rem 1.35rem;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.saas-count-pill {
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.saas-filter-bar {
+  padding: 0.9rem 1.35rem;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.saas-search-box {
+  position: relative;
+  flex: 1 1 240px;
+}
+
+.saas-search-box i {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  font-size: 0.88rem;
+}
+
+.saas-search-input {
+  width: 100%;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.5rem 0.85rem 0.5rem 2.2rem;
+  font-size: 0.86rem;
+  color: #0f172a;
+  outline: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.saas-search-input:focus {
+  background: #ffffff;
+  border-color: #94a3b8;
+}
+
+.saas-select {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.48rem 2rem 0.48rem 0.85rem;
+  font-size: 0.84rem;
+  color: #334155;
+  font-weight: 500;
+}
+
+/* Tabla limpia estilo Figma Make */
+.saas-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.saas-table thead th {
+  padding: 0.75rem 1.25rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #64748b;
+  background: #ffffff;
+  border-bottom: 1px solid #f1f5f9;
+  white-space: nowrap;
+}
+
+.saas-table tbody tr {
+  border-bottom: 1px solid #f1f5f9;
+  transition: background-color 0.12s ease;
+}
+
+.saas-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.saas-table tbody tr:hover {
+  background-color: #fafbfc;
+}
+
+.saas-table tbody td {
+  padding: 0.9rem 1.25rem;
+  vertical-align: middle;
+  font-size: 0.875rem;
+  color: #334155;
+}
+
+/* Avatar circular con iniciales */
+.saas-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: 0.02em;
+}
+
+.saas-avatar.tone-admin {
+  background: #ffe4e6;
+  color: #9f1239;
+}
+
+.saas-avatar.tone-creador {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+/* Píldoras pastel suaves de Rol */
+.role-pill {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  padding: 0.24rem 0.65rem;
+  border-radius: 999px;
+}
+
+.role-pill.admin {
+  background: #ffe4e6;
+  color: #be123c;
+}
+
+.role-pill.creador {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.role-pill.alumno {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+/* Chips sutiles para grupos */
+.group-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  font-size: 0.74rem;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+/* Estado con punto verde/gris */
+.status-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.83rem;
+  font-weight: 500;
+}
+
+.status-indicator.active {
+  color: #15803d;
+}
+
+.status-indicator.inactive {
+  color: #64748b;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.status-indicator.active .status-dot {
+  background-color: #16a34a;
+}
+
+.status-indicator.inactive .status-dot {
+  background-color: #94a3b8;
+}
+
+/* Botones de ícono minimalistas en columna Acción */
+.icon-action-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.14s ease;
+}
+
+.icon-action-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: #e2e8f0;
+}
+
+.icon-action-btn.danger:hover {
+  background: #fff1f2;
+  color: #be123c;
+  border-color: #fecdd3;
+}
+
+.icon-action-btn.success:hover {
+  background: #f0fdf4;
+  color: #15803d;
+  border-color: #bbf7d0;
+}
+
+.saas-card-footer {
+  padding: 0.8rem 1.35rem;
+  border-top: 1px solid #f1f5f9;
+  background: #fcfcfd;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+/* Campos y medidor de contraseña del panel derecho */
+.saas-field-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 0.35rem;
+  display: block;
+}
+
+.saas-input {
+  width: 100%;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.55rem 0.85rem;
+  font-size: 0.86rem;
+  color: #0f172a;
+  transition: all 0.15s ease;
+}
+
+.saas-input:focus {
+  background: #ffffff;
+  border-color: #9b111e;
+  box-shadow: 0 0 0 3px rgba(155, 17, 30, 0.1);
+  outline: none;
+}
+
+.pwd-input-wrap {
+  position: relative;
+}
+
+.pwd-eye-btn {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: #64748b;
+  padding: 2px 4px;
+}
+
+.pwd-strength-bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-top: 0.55rem;
+}
+
+.pwd-bar-seg {
+  height: 4px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  transition: background-color 0.2s ease;
+}
+
+.pwd-bar-seg.met {
+  background: #16a34a;
+}
+
+.pwd-reqs-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+  margin-top: 0.5rem;
+  font-size: 0.74rem;
+  color: #94a3b8;
+}
+
+.pwd-req-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pwd-req-item.ok {
+  color: #15803d;
+  font-weight: 500;
+}
+
+/* Grid limpio para Grupos Reutilizables */
+.grupos-saas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 1rem;
+}
+
+.grupo-saas-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.grupo-saas-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+}
+
+.avatar-stack {
+  display: flex;
+  align-items: center;
+}
+
+.avatar-stack .saas-avatar {
+  width: 30px;
+  height: 30px;
+  font-size: 0.68rem;
+  border: 2px solid #ffffff;
+  margin-left: -7px;
+}
+
+.avatar-stack .saas-avatar:first-child {
+  margin-left: 0;
+}
+
+.student-picker-list {
+  max-height: 230px;
+  overflow-y: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  padding: 0.35rem;
+}
+
+.student-picker-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.student-picker-item:hover {
+  background: #ffffff;
+}
+
+@media (max-width: 992px) {
+  .perfiles-split-layout {
+    flex-direction: column-reverse;
+  }
+
+  .perfiles-side-drawer {
+    width: 100%;
+    position: static;
+  }
+}

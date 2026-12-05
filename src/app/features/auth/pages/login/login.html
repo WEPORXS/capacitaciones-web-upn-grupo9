@@ -1,0 +1,165 @@
+<div class="container-fluid p-0 min-vh-100">
+  <div class="row g-0 min-vh-100">
+
+    <!-- COLUMNA IZQUIERDA: IDENTIDAD CORPORATIVA SHOHÍN -->
+    <div class="col-lg-7 d-none d-lg-flex flex-column justify-content-between p-5 text-white shohin-split-left">
+      <div class="shohin-wave-1"></div>
+      <div class="shohin-wave-2"></div>
+      <div class="shohin-dot-red"></div>
+      <div class="shohin-dot-gray"></div>
+
+      <div class="position-relative z-1 d-flex align-items-center gap-2">
+        <span class="badge rounded-pill px-3 py-2" style="background-color: #9b111e; letter-spacing: 0.5px;">
+          SHOHÍN DIGITAL · CAPACITALAB IA
+        </span>
+      </div>
+
+      <div class="position-relative z-1 my-auto px-4" style="max-width: 620px;">
+        <div class="text-uppercase fw-bold small mb-2" style="color: #e05260; letter-spacing: 1.5px;">
+          Shohín · Terminal de Carga Aérea
+        </div>
+        <h1 class="display-4 fw-bold mb-4" style="line-height: 1.15;">
+          Desarrolle sus habilidades con SHOHÍN
+        </h1>
+        <p class="fs-5 text-light opacity-75 mb-4" style="line-height: 1.6;">
+          Siga trayectorias de formación corporativa por módulos multimedia, prácticas interactivas y evaluación automatizada en tiempo real.
+        </p>
+        <div class="d-flex gap-4 pt-2 small text-light opacity-75">
+          <div><i class="bi bi-shield-check text-danger me-2"></i>Acceso Corporativo Seguro</div>
+          <div><i class="bi bi-cpu text-danger me-2"></i>Módulos Multimedia</div>
+          <div><i class="bi bi-patch-check text-danger me-2"></i>Calificación inmediata</div>
+        </div>
+      </div>
+
+      <div class="position-relative z-1 small text-light opacity-50 px-4">
+        © 2026 SHOHÍN S.A. · Terminal de Carga Aérea · Plataforma Cloud UPN. Todos los derechos reservados.
+      </div>
+    </div>
+
+    <!-- COLUMNA DERECHA: SIGNAL FORMS DE ANGULAR 22 -->
+    <div class="col-lg-5 col-12 bg-white d-flex flex-column justify-content-between p-4 p-md-5">
+
+      <div class="d-flex justify-content-between align-items-center">
+        <span class="small text-muted fw-semibold">PORTAL CORPORATIVO</span>
+        <span class="border rounded-pill px-3 py-1 small text-secondary d-inline-flex align-items-center gap-1">
+          <i class="bi bi-globe2"></i> Español / Inglés
+        </span>
+      </div>
+
+      <div class="my-auto mx-auto w-100" style="max-width: 400px;">
+
+        <div class="d-flex align-items-center mb-4 pb-2">
+          <svg width="56" height="42" viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg" class="me-2">
+            <path d="M22 6L38 24L22 42L6 24L22 6Z" stroke="#9B111E" stroke-width="5.5" stroke-linejoin="round"/>
+            <path d="M36 6L52 24L36 42" stroke="#9B111E" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div>
+            <div class="fw-bolder" style="font-size: 1.9rem; line-height: 1; color: #7a7e85; letter-spacing: 1px;">
+              SHOHÍN
+            </div>
+            <div class="fw-bold text-uppercase" style="font-size: 0.62rem; color: #9b111e; letter-spacing: 1.2px;">
+              TERMINAL DE CARGA AÉREA
+            </div>
+          </div>
+        </div>
+
+        <h2 class="fw-bold mb-1" style="color: #232528;">¡Le damos la bienvenida!</h2>
+        <p class="text-secondary small mb-4">Inicie sesión en su cuenta de capacitación corporativa</p>
+
+        @if (errorMsg()) {
+          <div class="alert alert-danger d-flex align-items-center py-2 small rounded-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <div>{{ errorMsg() }}</div>
+          </div>
+        }
+
+        <form autocomplete="off" [formRoot]="formularioLogin">
+          <div class="mb-3">
+            <label for="emailLogin" class="form-label small fw-semibold text-secondary mb-1">
+              Correo electrónico corporativo <span class="text-danger">*</span>
+            </label>
+            <input id="emailLogin"
+                   type="email"
+                   class="form-control shohin-input"
+                   placeholder="usuario@upn.edu.pe"
+                   [class.is-invalid]="formularioLogin.email().touched() && formularioLogin.email().invalid()"
+                   [formField]="formularioLogin.email" />
+            @if (formularioLogin.email().touched() && formularioLogin.email().invalid()) {
+              <div class="invalid-feedback d-block">
+                @for (error of formularioLogin.email().errors(); track error) {
+                  <div>{{ error.message }}</div>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="mb-4">
+            <label for="passwordLogin" class="form-label small fw-semibold text-secondary mb-1">
+              Contraseña <span class="text-danger">*</span>
+            </label>
+            <input id="passwordLogin"
+                   type="password"
+                   class="form-control shohin-input"
+                   placeholder="Ingrese su contraseña"
+                   [class.is-invalid]="formularioLogin.password().touched() && formularioLogin.password().invalid()"
+                   [formField]="formularioLogin.password" />
+            @if (formularioLogin.password().touched() && formularioLogin.password().invalid()) {
+              <div class="invalid-feedback d-block">
+                @for (error of formularioLogin.password().errors(); track error) {
+                  <div>{{ error.message }}</div>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="d-grid mb-4">
+            <button type="button"
+                    class="btn btn-shohin-red"
+                    [disabled]="formularioLogin().submitting()"
+                    (click)="iniciarSesion()">
+              @if (formularioLogin().submitting()) {
+                <span class="spinner-border spinner-border-sm me-2"></span>Autenticando...
+              } @else {
+                Iniciar sesión
+              }
+            </button>
+          </div>
+        </form>
+
+        <div class="d-flex align-items-center my-3">
+          <div class="flex-grow-1 border-bottom"></div>
+          <span class="px-3 text-muted small">Acceso rápido de demostración</span>
+          <div class="flex-grow-1 border-bottom"></div>
+        </div>
+
+        <div class="d-flex gap-2 justify-content-between mt-3">
+          <button type="button"
+                  class="btn btn-shohin-role flex-fill"
+                  style="background-color: #9b111e; color: white;"
+                  (click)="usarDemo('admin@upn.edu.pe')">
+            <i class="bi bi-shield-lock me-1"></i>ADMIN
+          </button>
+          <button type="button"
+                  class="btn btn-shohin-role flex-fill"
+                  style="background-color: #4a4d50; color: white;"
+                  (click)="usarDemo('creador@upn.edu.pe')">
+            <i class="bi bi-easel me-1"></i>CREADOR
+          </button>
+          <button type="button"
+                  class="btn btn-shohin-role flex-fill border"
+                  style="background-color: #f4f6f9; color: #3c3f42;"
+                  (click)="usarDemo('alumno@upn.edu.pe')">
+            <i class="bi bi-person-check me-1"></i>ALUMNO
+          </button>
+        </div>
+
+      </div>
+
+      <div class="text-center text-muted small pt-3 border-top">
+        Plataforma de Capacitación Corporativa · <strong>SHOHÍN S.A.</strong>
+      </div>
+
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,664 @@
+<div class="perfiles-workspace">
+  <div class="perfiles-container">
+
+    <!-- CABECERA LIMPIA ESTILO FIGMA MAKE (CERO FORMULARIOS FIJOS ARRIBA) -->
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+      <div>
+        <h2 class="perfiles-title">
+          {{ esAdmin() ? 'Usuarios y Roles' : 'Mis Alumnos y Grupos' }}
+        </h2>
+        <p class="perfiles-subtitle">
+          {{ esAdmin()
+            ? 'Gestiona los colaboradores, grupos reutilizables y permisos de acceso.'
+            : 'Gestiona tu cartera de alumnos, ármalos en grupos reutilizables y actualiza sus accesos.' }}
+        </p>
+
+        <!-- Pestañas limpias Segmented Control -->
+        <div class="saas-tabs mt-3">
+          <button type="button"
+                  class="saas-tab-btn"
+                  [class.active]="pestanaActiva() === 'USUARIOS'"
+                  (click)="cambiarPestana('USUARIOS')">
+            <i class="bi bi-people"></i>
+            <span>{{ esAdmin() ? 'Directorio de usuarios' : 'Mis alumnos' }}</span>
+            <span class="saas-tab-count">{{ perfiles().length }}</span>
+          </button>
+
+          <button type="button"
+                  class="saas-tab-btn"
+                  [class.active]="pestanaActiva() === 'GRUPOS'"
+                  (click)="cambiarPestana('GRUPOS')">
+            <i class="bi bi-collection"></i>
+            <span>Grupos reutilizables</span>
+            <span class="saas-tab-count">{{ grupos().length }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Único botón de acción primario arriba a la derecha -->
+      <button type="button" class="btn-saas-wine" (click)="abrirAccionPrincipal()">
+        <i class="bi bi-plus-lg"></i>
+        @if (pestanaActiva() === 'USUARIOS') {
+          {{ esAdmin() ? 'Nuevo Usuario' : 'Nuevo Alumno' }}
+        } @else {
+          Nuevo Grupo
+        }
+      </button>
+    </div>
+
+    @if (mensajeExito()) {
+      <div class="alert alert-success alert-dismissible fade show py-2 px-3 small border-0 shadow-sm rounded-3 mb-3">
+        <i class="bi bi-check-circle-fill me-2"></i>{{ mensajeExito() }}
+        <button type="button" class="btn-close py-2" (click)="mensajeExito.set('')"></button>
+      </div>
+    }
+    @if (mensajeError()) {
+      <div class="alert alert-danger alert-dismissible fade show py-2 px-3 small border-0 shadow-sm rounded-3 mb-3">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ mensajeError() }}
+        <button type="button" class="btn-close py-2" (click)="mensajeError.set('')"></button>
+      </div>
+    }
+
+    <!-- ÁREA PRINCIPAL + PANEL LATERAL DERECHO BAJO DEMANDA -->
+    <div class="perfiles-split-layout">
+
+      <!-- ========================================================= -->
+      <!-- COLUMNA PRINCIPAL (100% SI NO HAY PANEL DERECHO ABIERTO)  -->
+      <!-- ========================================================= -->
+      <div class="perfiles-main-col">
+
+        <!-- VISTA 1: DIRECTORIO DE USUARIOS -->
+        @if (pestanaActiva() === 'USUARIOS') {
+          <div class="saas-directory-card">
+
+            <!-- Barra superior interna -->
+            <div class="saas-card-topbar">
+              <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-people text-secondary"></i>
+                <span class="fw-semibold" style="color: #0f172a; font-size: 0.92rem;">
+                  {{ esAdmin() ? 'Directorio de usuarios' : 'Cartera de alumnos' }}
+                </span>
+                <span class="saas-count-pill">{{ perfilesFiltrados().length }}</span>
+              </div>
+
+              <span class="status-indicator active" style="font-size: 0.78rem;">
+                <span class="status-dot"></span> {{ totalUsuariosActivos() }} activos
+              </span>
+            </div>
+
+            <!-- Barra de búsqueda y filtros en una sola fila limpia -->
+            <div class="saas-filter-bar">
+              <div class="saas-search-box">
+                <i class="bi bi-search"></i>
+                <input type="text"
+                       class="saas-search-input"
+                       placeholder="Buscar por nombre, correo o grupo..."
+                       [ngModel]="busquedaUsuarios()"
+                       (ngModelChange)="busquedaUsuarios.set($event)">
+              </div>
+
+              @if (esAdmin()) {
+                <select class="form-select saas-select" style="width: auto; min-width: 155px;"
+                        [ngModel]="filtroRolUsuarios()"
+                        (ngModelChange)="filtroRolUsuarios.set($event)">
+                  <option value="TODOS">Todos los roles</option>
+                  <option value="ADMIN">ADMIN</option>
+                  <option value="CREADOR">CREADOR</option>
+                  <option value="ALUMNO">ALUMNO</option>
+                </select>
+
+                @if (creadoresDisponibles().length > 0) {
+                  <select class="form-select saas-select" style="width: auto; min-width: 195px;"
+                          [ngModel]="filtroCreadorUsuarios()"
+                          (ngModelChange)="filtroCreadorUsuarios.set($event)">
+                    <option value="TODOS">Todos los instructores</option>
+                    @for (cr of creadoresDisponibles(); track cr) {
+                      <option [value]="cr">{{ cr }}</option>
+                    }
+                  </select>
+                }
+              }
+            </div>
+
+            <!-- Tabla minimalista -->
+            <div class="table-responsive">
+              <table class="saas-table">
+                <thead>
+                  <tr>
+                    <th>Colaborador</th>
+                    <th>Correo corporativo</th>
+                    <th>Grupos</th>
+                    <th>Rol</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (u of perfilesFiltrados(); track u.perfilId) {
+                    <tr>
+                      <!-- Avatar con iniciales + Nombre + trazabilidad discreta debajo -->
+                      <td>
+                        <div class="d-flex align-items-center gap-3">
+                          <span class="saas-avatar"
+                                [class.tone-admin]="u.rol === 'ADMIN'"
+                                [class.tone-creador]="u.rol === 'CREADOR'">
+                            {{ obtenerIniciales(u.nombreCompleto) }}
+                          </span>
+                          <div>
+                            <div class="fw-semibold" style="color: #0f172a; line-height: 1.25;">
+                              {{ u.nombreCompleto }}
+                            </div>
+                            @if (esAdmin() && u.creadoPorNombre) {
+                              <div style="font-size: 0.73rem; color: #94a3b8;">
+                                Por {{ u.creadoPorNombre }}
+                              </div>
+                            }
+                          </div>
+                        </div>
+                      </td>
+
+                      <td style="color: #475569;">{{ u.email }}</td>
+
+                      <!-- Chips limpios de grupos -->
+                      <td>
+                        @if (u.nombresGrupos?.length) {
+                          <div class="d-flex flex-wrap gap-1">
+                            @for (nomG of u.nombresGrupos!.slice(0, 2); track nomG) {
+                              <span class="group-chip">{{ nomG }}</span>
+                            }
+                            @if (u.nombresGrupos!.length > 2) {
+                              <span class="group-chip">+{{ u.nombresGrupos!.length - 2 }}</span>
+                            }
+                          </div>
+                        } @else {
+                          <span style="color: #cbd5e1;">—</span>
+                        }
+                      </td>
+
+                      <!-- Píldora pastel de Rol -->
+                      <td>
+                        <span class="role-pill"
+                              [class.admin]="u.rol === 'ADMIN'"
+                              [class.creador]="u.rol === 'CREADOR'"
+                              [class.alumno]="u.rol === 'ALUMNO'">
+                          {{ u.rol }}
+                        </span>
+                      </td>
+
+                      <!-- Estado con punto -->
+                      <td>
+                        <span class="status-indicator" [ngClass]="u.activo ? 'active' : 'inactive'">
+                          <span class="status-dot"></span>
+                          {{ u.activo ? 'Activo' : 'Inactivo' }}
+                        </span>
+                      </td>
+
+                      <!-- Íconos limpios de acción -->
+                      <td class="text-end">
+                        <div class="d-inline-flex align-items-center gap-1">
+                          <button type="button"
+                                  class="icon-action-btn"
+                                  title="Cambiar contraseña"
+                                  (click)="abrirModalCambioClave(u)">
+                            <i class="bi bi-key"></i>
+                          </button>
+
+                          @if (u.perfilId === miPerfilId()) {
+                            <span class="saas-count-pill ms-1" title="Sesión actual">Tú</span>
+                          } @else if (u.activo) {
+                            <button type="button"
+                                    class="icon-action-btn danger"
+                                    title="Dar de baja"
+                                    (click)="cambiarEstado(u, false)">
+                              <i class="bi bi-person-dash"></i>
+                            </button>
+                          } @else {
+                            <button type="button"
+                                    class="icon-action-btn success"
+                                    title="Reactivar acceso"
+                                    (click)="cambiarEstado(u, true)">
+                              <i class="bi bi-person-check"></i>
+                            </button>
+                          }
+                        </div>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="6" class="text-center py-5 text-muted small">
+                        No se encontraron registros con los criterios actuales.
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Pie de tabla -->
+            <div class="saas-card-footer">
+              <span>Mostrando {{ perfilesFiltrados().length }} de {{ perfiles().length }} usuarios</span>
+              <span>{{ totalUsuariosInactivos() }} inactivos</span>
+            </div>
+          </div>
+        }
+
+        <!-- VISTA 2: GRUPOS REUTILIZABLES (TARJETAS LIMPIAS EN GRILLA) -->
+        @if (pestanaActiva() === 'GRUPOS') {
+          <div class="saas-directory-card mb-3">
+            <div class="saas-filter-bar border-bottom-0">
+              <div class="saas-search-box">
+                <i class="bi bi-search"></i>
+                <input type="text"
+                       class="saas-search-input"
+                       placeholder="Buscar grupo por nombre o integrante..."
+                       [ngModel]="busquedaGrupos()"
+                       (ngModelChange)="busquedaGrupos.set($event)">
+              </div>
+
+              @if (esAdmin() && creadoresDisponibles().length > 0) {
+                <select class="form-select saas-select" style="width: auto; min-width: 210px;"
+                        [ngModel]="filtroCreadorGrupos()"
+                        (ngModelChange)="filtroCreadorGrupos.set($event)">
+                  <option value="TODOS">Todos los instructores</option>
+                  @for (cr of creadoresDisponibles(); track cr) {
+                    <option [value]="cr">{{ cr }}</option>
+                  }
+                </select>
+              }
+            </div>
+          </div>
+
+          @if (gruposFiltrados().length > 0) {
+            <div class="grupos-saas-grid">
+              @for (g of gruposFiltrados(); track g.grupoId) {
+                <div class="grupo-saas-card">
+                  <div class="d-flex justify-content-between align-items-start gap-2">
+                    <div>
+                      <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <h6 class="fw-bold mb-0" style="color: #0f172a; font-size: 1rem;">{{ g.nombre }}</h6>
+                        <span class="saas-count-pill">{{ g.totalAlumnos }} alumnos</span>
+                      </div>
+                      @if (g.descripcion) {
+                        <div class="small mt-1" style="color: #64748b;">{{ g.descripcion }}</div>
+                      }
+                      @if (esAdmin()) {
+                        <div class="mt-1" style="font-size: 0.75rem; color: #94a3b8;">
+                          <i class="bi bi-person-workspace me-1"></i>Creado por {{ g.nombreCreador || 'Administración' }}
+                        </div>
+                      }
+                    </div>
+
+                    <div class="d-flex gap-1">
+                      <button type="button" class="icon-action-btn" title="Editar grupo"
+                              (click)="iniciarEdicionGrupo(g)">
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                      <button type="button" class="icon-action-btn danger" title="Eliminar grupo"
+                              (click)="eliminarGrupo(g)">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Avatares apilados + nombres -->
+                  <div class="d-flex align-items-center justify-content-between gap-2 pt-1">
+                    <div class="avatar-stack">
+                      @for (al of g.alumnos.slice(0, 5); track al.perfilId) {
+                        <span class="saas-avatar" [title]="al.nombreCompleto + ' (' + al.email + ')'">
+                          {{ obtenerIniciales(al.nombreCompleto) }}
+                        </span>
+                      }
+                      @if (g.alumnos.length > 5) {
+                        <span class="saas-avatar" style="background: #e2e8f0;">+{{ g.alumnos.length - 5 }}</span>
+                      }
+                    </div>
+                    <span style="font-size: 0.76rem; color: #64748b;">
+                      {{ g.alumnos.length ? g.alumnos[0].nombreCompleto : '' }}
+                      @if (g.alumnos.length > 1) { y {{ g.alumnos.length - 1 }} más }
+                    </span>
+                  </div>
+
+                  <!-- Capacitaciones donde se usa -->
+                  <div class="pt-2 border-top" style="border-color: #f1f5f9 !important;">
+                    <div style="font-size: 0.73rem; color: #94a3b8; font-weight: 600; margin-bottom: 5px;">
+                      CAPACITACIONES ASIGNADAS
+                    </div>
+                    @if (g.capacitacionesAsignadas?.length) {
+                      <div class="d-flex flex-wrap gap-1">
+                        @for (cur of g.capacitacionesAsignadas; track cur.capacitacionId) {
+                          <span class="group-chip">
+                            <strong>{{ cur.codigo }}</strong> · {{ cur.titulo }}
+                          </span>
+                        }
+                      </div>
+                    } @else {
+                      <span style="font-size: 0.78rem; color: #94a3b8;">
+                        Disponible para asignar al crear o editar una capacitación.
+                      </span>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="saas-directory-card p-5 text-center">
+              <div class="drawer-icon-box mx-auto mb-3">
+                <i class="bi bi-collection"></i>
+              </div>
+              <h6 class="fw-bold mb-1" style="color: #0f172a;">Sin grupos reutilizables aún</h6>
+              <p class="small text-secondary mb-3">
+                Agrupa a tus alumnos con un nombre propio para asignarlos en segundos a múltiples capacitaciones.
+              </p>
+              <button type="button" class="btn-saas-wine" (click)="abrirAccionPrincipal()">
+                <i class="bi bi-plus-lg"></i> Crear Primer Grupo
+              </button>
+            </div>
+          }
+        }
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- PANEL LATERAL DERECHO CONTEXTUAL (IDÉNTICO A FIGMA MAKE)  -->
+      <!-- ========================================================= -->
+      @if (panelDerecho() !== 'CERRADO') {
+        <aside class="perfiles-side-drawer">
+
+          <!-- MODO 1: REGISTRAR NUEVO USUARIO / ALUMNO -->
+          @if (panelDerecho() === 'NUEVO_USUARIO') {
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <span class="drawer-icon-box">
+                <i class="bi bi-person-plus"></i>
+              </span>
+              <button type="button" class="icon-action-btn" (click)="cerrarPanelDerecho()">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+
+            <h5 class="fw-bold mb-1" style="color: #0f172a; font-size: 1.1rem;">
+              {{ esAdmin() ? 'Registrar Nuevo Usuario' : 'Registrar Nuevo Alumno' }}
+            </h5>
+            <p class="small mb-4" style="color: #64748b;">Completa los datos del colaborador.</p>
+
+            <form autocomplete="off" [formRoot]="formularioPerfil">
+              <div class="mb-3">
+                <label for="nombrePerfil" class="saas-field-label">Nombre completo *</label>
+                <input id="nombrePerfil"
+                       type="text"
+                       class="saas-input"
+                       placeholder="Ej. Ana García López"
+                       [formField]="formularioPerfil.nombreCompleto" />
+                @if (formularioPerfil.nombreCompleto().touched() && formularioPerfil.nombreCompleto().invalid()) {
+                  <div class="text-danger mt-1" style="font-size: 0.75rem;">
+                    @for (error of formularioPerfil.nombreCompleto().errors(); track error) {
+                      <div>{{ error.message }}</div>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="mb-3">
+                <label for="correoPerfil" class="saas-field-label">Correo corporativo *</label>
+                <input id="correoPerfil"
+                       type="email"
+                       class="saas-input"
+                       placeholder="usuario@shohin.pe"
+                       [formField]="formularioPerfil.email" />
+                @if (formularioPerfil.email().touched() && formularioPerfil.email().invalid()) {
+                  <div class="text-danger mt-1" style="font-size: 0.75rem;">
+                    @for (error of formularioPerfil.email().errors(); track error) {
+                      <div>{{ error.message }}</div>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="mb-3">
+                <label for="rolPerfil" class="saas-field-label">Rol *</label>
+                @if (esAdmin()) {
+                  <select id="rolPerfil" class="form-select saas-input" [formField]="formularioPerfil.rol">
+                    <option value="ALUMNO">ALUMNO</option>
+                    <option value="CREADOR">CREADOR</option>
+                    <option value="ADMIN">ADMIN</option>
+                  </select>
+                } @else {
+                  <input type="text" class="saas-input" value="ALUMNO" readonly />
+                }
+                <div class="mt-1" style="font-size: 0.74rem; color: #94a3b8;">
+                  {{ descripcionRolActual() }}
+                </div>
+              </div>
+
+              @let reqNuevo = evaluarRequisitosClave(datosPerfil().password);
+              <div class="mb-4">
+                <label for="clavePerfil" class="saas-field-label">Contraseña *</label>
+                <div class="pwd-input-wrap">
+                  <input id="clavePerfil"
+                         [type]="verClaveNuevo() ? 'text' : 'password'"
+                         class="saas-input pe-5"
+                         placeholder="Crea una contraseña segura"
+                         [formField]="formularioPerfil.password" />
+                  <button type="button" class="pwd-eye-btn" (click)="verClaveNuevo.set(!verClaveNuevo())">
+                    <i class="bi" [ngClass]="verClaveNuevo() ? 'bi-eye-slash' : 'bi-eye'"></i>
+                  </button>
+                </div>
+
+                <!-- 4 barras de fortaleza estilo Figma Make -->
+                <div class="pwd-strength-bars">
+                  <span class="pwd-bar-seg" [class.met]="reqNuevo.puntaje >= 1"></span>
+                  <span class="pwd-bar-seg" [class.met]="reqNuevo.puntaje >= 2"></span>
+                  <span class="pwd-bar-seg" [class.met]="reqNuevo.puntaje >= 3"></span>
+                  <span class="pwd-bar-seg" [class.met]="reqNuevo.puntaje >= 4"></span>
+                </div>
+
+                <div class="mt-2" style="font-size: 0.73rem; color: #64748b; font-weight: 500;">
+                  Requisitos de seguridad
+                </div>
+                <div class="pwd-reqs-grid">
+                  <span class="pwd-req-item" [class.ok]="reqNuevo.largo">
+                    <i class="bi" [ngClass]="reqNuevo.largo ? 'bi-check-circle-fill' : 'bi-circle'"></i> 8+ caracteres
+                  </span>
+                  <span class="pwd-req-item" [class.ok]="reqNuevo.mayuscula">
+                    <i class="bi" [ngClass]="reqNuevo.mayuscula ? 'bi-check-circle-fill' : 'bi-circle'"></i> Una mayúscula
+                  </span>
+                  <span class="pwd-req-item" [class.ok]="reqNuevo.numero">
+                    <i class="bi" [ngClass]="reqNuevo.numero ? 'bi-check-circle-fill' : 'bi-circle'"></i> Un número
+                  </span>
+                  <span class="pwd-req-item" [class.ok]="reqNuevo.simbolo">
+                    <i class="bi" [ngClass]="reqNuevo.simbolo ? 'bi-check-circle-fill' : 'bi-circle'"></i> Un símbolo
+                  </span>
+                </div>
+              </div>
+
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-light border flex-grow-1 fw-semibold"
+                        style="border-radius: 10px; font-size: 0.86rem;"
+                        (click)="cerrarPanelDerecho()">
+                  Cancelar
+                </button>
+                <button type="button" class="btn-saas-wine flex-grow-1 justify-content-center"
+                        [disabled]="formularioPerfil().submitting()"
+                        (click)="guardarPerfil()">
+                  {{ formularioPerfil().submitting() ? 'Guardando...' : 'Guardar Usuario' }}
+                </button>
+              </div>
+            </form>
+          }
+
+          <!-- MODO 2: CAMBIAR CONTRASEÑA DE UN USUARIO -->
+          @if (panelDerecho() === 'CAMBIAR_CLAVE' && usuarioParaCambioClave(); as objetivo) {
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <span class="drawer-icon-box">
+                <i class="bi bi-key"></i>
+              </span>
+              <button type="button" class="icon-action-btn" (click)="cerrarPanelDerecho()">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+
+            <h5 class="fw-bold mb-1" style="color: #0f172a; font-size: 1.1rem;">Cambiar Contraseña</h5>
+            <p class="small mb-3" style="color: #64748b;">Asigna una nueva clave segura de acceso.</p>
+
+            <div class="d-flex align-items-center gap-2 p-2 px-3 rounded-3 mb-3"
+                 style="background: #f8fafc; border: 1px solid #e2e8f0;">
+              <span class="saas-avatar">{{ obtenerIniciales(objetivo.nombreCompleto) }}</span>
+              <div class="text-truncate">
+                <div class="fw-semibold small text-truncate" style="color: #0f172a;">{{ objetivo.nombreCompleto }}</div>
+                <div class="text-truncate" style="font-size: 0.74rem; color: #64748b;">{{ objetivo.email }}</div>
+              </div>
+            </div>
+
+            @if (errorModalClave()) {
+              <div class="alert alert-danger py-2 px-3 small mb-3">{{ errorModalClave() }}</div>
+            }
+
+            @let reqCambio = evaluarRequisitosClave(nuevaClaveUsuarioInput());
+            <div class="mb-3">
+              <label class="saas-field-label">Nueva contraseña *</label>
+              <div class="pwd-input-wrap">
+                <input [type]="verClaveCambio() ? 'text' : 'password'"
+                       class="saas-input pe-5"
+                       placeholder="Nueva contraseña segura"
+                       [ngModel]="nuevaClaveUsuarioInput()"
+                       (ngModelChange)="nuevaClaveUsuarioInput.set($event)">
+                <button type="button" class="pwd-eye-btn" (click)="verClaveCambio.set(!verClaveCambio())">
+                  <i class="bi" [ngClass]="verClaveCambio() ? 'bi-eye-slash' : 'bi-eye'"></i>
+                </button>
+              </div>
+
+              <div class="pwd-strength-bars">
+                <span class="pwd-bar-seg" [class.met]="reqCambio.puntaje >= 1"></span>
+                <span class="pwd-bar-seg" [class.met]="reqCambio.puntaje >= 2"></span>
+                <span class="pwd-bar-seg" [class.met]="reqCambio.puntaje >= 3"></span>
+                <span class="pwd-bar-seg" [class.met]="reqCambio.puntaje >= 4"></span>
+              </div>
+
+              <div class="pwd-reqs-grid mt-2">
+                <span class="pwd-req-item" [class.ok]="reqCambio.largo">
+                  <i class="bi" [ngClass]="reqCambio.largo ? 'bi-check-circle-fill' : 'bi-circle'"></i> 8+ caracteres
+                </span>
+                <span class="pwd-req-item" [class.ok]="reqCambio.mayuscula">
+                  <i class="bi" [ngClass]="reqCambio.mayuscula ? 'bi-check-circle-fill' : 'bi-circle'"></i> Una mayúscula
+                </span>
+                <span class="pwd-req-item" [class.ok]="reqCambio.numero">
+                  <i class="bi" [ngClass]="reqCambio.numero ? 'bi-check-circle-fill' : 'bi-circle'"></i> Un número
+                </span>
+                <span class="pwd-req-item" [class.ok]="reqCambio.simbolo">
+                  <i class="bi" [ngClass]="reqCambio.simbolo ? 'bi-check-circle-fill' : 'bi-circle'"></i> Un símbolo
+                </span>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <label class="saas-field-label">Confirmar nueva contraseña *</label>
+              <input [type]="verClaveCambio() ? 'text' : 'password'"
+                     class="saas-input"
+                     placeholder="Repite la nueva contraseña"
+                     [(ngModel)]="confirmarClaveUsuarioInput">
+            </div>
+
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-light border flex-grow-1 fw-semibold"
+                      style="border-radius: 10px; font-size: 0.86rem;"
+                      (click)="cerrarPanelDerecho()">
+                Cancelar
+              </button>
+              <button type="button" class="btn-saas-wine flex-grow-1 justify-content-center"
+                      [disabled]="guardandoClaveUsuario()"
+                      (click)="confirmarCambioClaveUsuario()">
+                {{ guardandoClaveUsuario() ? 'Guardando...' : 'Actualizar Clave' }}
+              </button>
+            </div>
+          }
+
+          <!-- MODO 3: CREAR O EDITAR GRUPO REUTILIZABLE -->
+          @if (panelDerecho() === 'FORM_GRUPO') {
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <span class="drawer-icon-box">
+                <i class="bi bi-collection"></i>
+              </span>
+              <button type="button" class="icon-action-btn" (click)="cerrarPanelDerecho()">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+
+            <h5 class="fw-bold mb-1" style="color: #0f172a; font-size: 1.1rem;">
+              {{ editandoGrupoId() ? 'Editar Grupo' : 'Nuevo Grupo Reutilizable' }}
+            </h5>
+            <p class="small mb-3" style="color: #64748b;">
+              Asígnale un nombre y elige a sus integrantes para reutilizarlo en tus cursos.
+            </p>
+
+            <div class="mb-3">
+              <label class="saas-field-label">Nombre del grupo *</label>
+              <input type="text" class="saas-input" [(ngModel)]="nombreGrupoInput"
+                     placeholder="Ej. Grupo A - Seguridad Rampa">
+            </div>
+
+            <div class="mb-3">
+              <label class="saas-field-label">Descripción breve (opcional)</label>
+              <input type="text" class="saas-input" [(ngModel)]="descripcionGrupoInput"
+                     placeholder="Ej. Turno mañana - Promoción 2026">
+            </div>
+
+            <div class="mb-4">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="saas-field-label mb-0">
+                  Integrantes ({{ alumnosSeleccionadosIds().length }} seleccionados) *
+                </label>
+                <div style="font-size: 0.75rem;">
+                  <a href="javascript:void(0)" class="text-decoration-none me-2" (click)="seleccionarTodosVisibles()">Todos</a>
+                  <a href="javascript:void(0)" class="text-danger text-decoration-none" (click)="limpiarSeleccionGrupo()">Limpiar</a>
+                </div>
+              </div>
+
+              <input type="text" class="saas-input mb-2" style="padding: 0.42rem 0.75rem; font-size: 0.82rem;"
+                     placeholder="Filtrar alumno..."
+                     [ngModel]="busquedaAlumnoGrupo()"
+                     (ngModelChange)="busquedaAlumnoGrupo.set($event)">
+
+              <div class="student-picker-list">
+                @for (al of alumnosDisponiblesParaGrupo(); track al.perfilId) {
+                  <label class="student-picker-item">
+                    <input type="checkbox" class="form-check-input mt-0"
+                           [checked]="estaAlumnoEnSeleccion(al.perfilId)"
+                           (change)="alternarAlumnoEnGrupo(al.perfilId)">
+                    <span class="saas-avatar" style="width: 28px; height: 28px; font-size: 0.66rem;">
+                      {{ obtenerIniciales(al.nombreCompleto) }}
+                    </span>
+                    <div class="text-truncate">
+                      <div class="fw-semibold text-truncate" style="font-size: 0.81rem; color: #0f172a;">
+                        {{ al.nombreCompleto }}
+                      </div>
+                      <div class="text-truncate" style="font-size: 0.72rem; color: #64748b;">
+                        {{ al.email }}
+                      </div>
+                    </div>
+                  </label>
+                } @empty {
+                  <div class="text-center py-3 text-muted small">
+                    No hay alumnos disponibles.
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-light border flex-grow-1 fw-semibold"
+                      style="border-radius: 10px; font-size: 0.86rem;"
+                      (click)="cerrarPanelDerecho()">
+                Cancelar
+              </button>
+              <button type="button" class="btn-saas-wine flex-grow-1 justify-content-center"
+                      [disabled]="guardandoGrupo()"
+                      (click)="guardarGrupo()">
+                {{ guardandoGrupo() ? 'Guardando...' : 'Guardar Grupo' }}
+              </button>
+            </div>
+          }
+
+        </aside>
+      }
+
+    </div>
+  </div>
+</div>

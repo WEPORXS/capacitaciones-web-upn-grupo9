@@ -1,0 +1,86 @@
+.shohin-split-left {
+  background: linear-gradient(135deg, #1f2124 0%, #323539 55%, #6e0b14 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.shohin-wave-1 {
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  border: 2px solid rgba(155, 17, 30, 0.45);
+  border-radius: 38% 62% 63% 37% / 41% 44% 56% 59%;
+  top: -120px;
+  left: -140px;
+  transform: rotate(-15deg);
+  pointer-events: none;
+}
+
+.shohin-wave-2 {
+  position: absolute;
+  width: 600px;
+  height: 600px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 45% 55% 60% 40% / 50% 45% 55% 50%;
+  bottom: -180px;
+  right: -120px;
+  pointer-events: none;
+}
+
+.shohin-dot-red {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  background-color: #9b111e;
+  border-radius: 50% 50% 50% 12%;
+  top: 14%;
+  left: 14%;
+}
+
+.shohin-dot-gray {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  background-color: #7a7e85;
+  border-radius: 50%;
+  bottom: 16%;
+  left: 10%;
+}
+
+.shohin-input {
+  border: 1.5px solid #d0d5dd;
+  border-radius: 8px;
+  padding: 0.7rem 0.95rem;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+}
+
+.shohin-input:focus {
+  border-color: #9b111e;
+  box-shadow: 0 0 0 3px rgba(155, 17, 30, 0.15);
+  outline: none;
+}
+
+.btn-shohin-red {
+  background-color: #9b111e;
+  color: #ffffff;
+  border: none;
+  border-radius: 50px;
+  padding: 0.75rem 2rem;
+  font-weight: 600;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.btn-shohin-red:hover:not(:disabled) {
+  background-color: #7c0d17;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.btn-shohin-role {
+  border-radius: 50px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.35rem 0.95rem;
+  transition: all 0.2s;
+}

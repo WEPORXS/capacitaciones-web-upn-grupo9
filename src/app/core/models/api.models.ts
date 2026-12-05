@@ -1,3 +1,13 @@
+export interface Pagina<T> {
+  content: T[];
+  number: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
+
 export interface LoginRequest {
   email: string;
   password: string;
@@ -18,14 +28,52 @@ export interface Capacitacion {
   titulo: string;
   temaPrompt: string;
   nivel: string;
+  contenidoResumen?: string;
   estado?: string;
   notaMinima: number;
   activo?: boolean;
+  creadorId?: number;
+  nombreCreador?: string;
+  grupoIds?: number[];
+  nombresGrupos?: string[];
+}
+
+export interface ArchivoAdjunto {
+  nombre: string;
+  url: string;
+  tipo: 'PDF' | 'WORD' | 'PPT' | 'EXCEL' | 'IMAGEN' | string;
+  tamanoKb?: number;
+}
+
+export interface Submodulo {
+  submoduloId?: number;
+  moduloId?: number;
+  submoduloPadreId?: number | null;
+  orden?: number;
+  titulo: string;
+  contenido?: string;
+  imagenUrl?: string;
+  videoUrl?: string;
+  activo?: boolean;
+  archivosAdjuntos?: ArchivoAdjunto[];
+  submodulosHijos?: Submodulo[];
+}
+
+export interface Modulo {
+  moduloId?: number;
+  capacitacionId: number;
+  orden?: number;
+  titulo: string;
+  descripcion?: string;
+  tienePractica?: boolean;
+  activo?: boolean;
+  submodulos?: Submodulo[];
 }
 
 export interface Pregunta {
   preguntaId?: number;
   capacitacionId: number;
+  moduloId?: number | null;
   enunciado: string;
   opcionA: string;
   opcionB: string;
@@ -36,6 +84,45 @@ export interface Pregunta {
   activo?: boolean;
 }
 
+export interface GenerarPreguntasIaRequest {
+  capacitacionId: number;
+  moduloId?: number | null;
+  cantidad: number;
+  textoResumen?: string;
+}
+
+export interface PreguntaBorradorIa {
+  enunciado: string;
+  opcionA: string;
+  opcionB: string;
+  opcionC: string;
+  opcionD: string;
+  respuestaCorrecta: 'A' | 'B' | 'C' | 'D' | string;
+  justificacion: string;
+}
+
+export interface GenerarPreguntasIaResponse {
+  capacitacionId: number;
+  moduloId?: number | null;
+  destinoDescripcion: string;
+  preguntas: PreguntaBorradorIa[];
+}
+
+export interface DetallePracticaPregunta {
+  acertada: boolean;
+  respuestaMarcada: string;
+  respuestaCorrecta: string;
+  justificacion?: string;
+}
+
+export interface PracticaModuloResponse {
+  moduloId: number;
+  totalPreguntas: number;
+  aciertos: number;
+  porcentaje: number;
+  detallePorPregunta: { [preguntaId: number]: DetallePracticaPregunta };
+}
+
 export interface EvaluacionRequest {
   capacitacionId: number;
   respuestas: { [preguntaId: number]: string };
@@ -44,9 +131,14 @@ export interface EvaluacionRequest {
 export interface EvaluacionResponse {
   evaluacionId: number;
   capacitacionId: number;
+  codigoCapacitacion?: string;
   tituloCapacitacion: string;
+  creadorId?: number;
+  nombreCreador?: string;
+  destinatarioAsignado?: string;
   alumnoId: number;
   nombreAlumno: string;
+  emailAlumno?: string;
   totalPreguntas?: number;
   aciertos?: number;
   puntaje: number;
@@ -62,4 +154,76 @@ export interface PerfilUsuario {
   password?: string;
   rol: string;
   activo?: boolean;
+  creadoPorId?: number;
+  creadoPorNombre?: string;
+  nombresGrupos?: string[];
+}
+
+export interface CambioPasswordRequest {
+  passwordActual?: string;
+  nuevaPassword: string;
+}
+
+export interface GrupoRequest {
+  nombre: string;
+  descripcion?: string;
+  alumnoIds: number[];
+}
+
+export interface AlumnoGrupoResumen {
+  perfilId: number;
+  nombreCompleto: string;
+  email: string;
+  activo?: boolean;
+}
+
+export interface CapacitacionGrupoResumen {
+  capacitacionId: number;
+  codigo: string;
+  titulo: string;
+}
+
+export interface GrupoEstudio {
+  grupoId: number;
+  nombre: string;
+  descripcion?: string;
+  activo?: boolean;
+  fechaCreacion?: string;
+  creadorId?: number;
+  nombreCreador?: string;
+  emailCreador?: string;
+  totalAlumnos: number;
+  alumnos: AlumnoGrupoResumen[];
+  capacitacionesAsignadas: CapacitacionGrupoResumen[];
+}
+
+export interface DetalleAlumnoReporte {
+  alumnoId: number;
+  nombreAlumno: string;
+  emailAlumno: string;
+  estado: 'APROBADO' | 'DESAPROBADO' | 'PENDIENTE';
+  puntaje: number | null;
+  fechaEvaluacion: string | null;
+  intentosRegistrados: number;
+}
+
+export interface ReporteCapacitacion {
+  capacitacionId: number;
+  codigo: string;
+  titulo: string;
+  nivel: string;
+  notaMinima: number;
+  creadorId?: number;
+  nombreCreador?: string;
+  destinatarioResumen?: string;
+  totalAsignados: number;
+  totalEvaluados: number;
+  totalPendientes: number;
+  totalAprobados: number;
+  totalDesaprobados: number;
+  promedioNotas: number;
+  notaMaxima: number | null;
+  notaMinimaObtenida: number | null;
+  tasaAprobacion: number;
+  alumnos: DetalleAlumnoReporte[];
 }

@@ -1,0 +1,1635 @@
+<!-- BARRA SUPERIOR DEL AULA VIRTUAL -->
+<div class="bg-white border-bottom px-4 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <div class="d-flex align-items-center gap-2">
+    <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" (click)="volver.emit()">
+      <i class="bi bi-arrow-left me-1"></i> Volver
+    </button>
+    <button type="button"
+            class="btn btn-sm btn-light border rounded-pill px-3"
+            [title]="sidebarColapsado() ? 'Mostrar menú de módulos' : 'Contraer menú de módulos'"
+            (click)="sidebarColapsado.set(!sidebarColapsado())">
+      <i class="bi me-1" [ngClass]="sidebarColapsado() ? 'bi-layout-sidebar-inset' : 'bi-layout-sidebar'"></i>
+      {{ sidebarColapsado() ? 'Mostrar Temario' : 'Contraer Temario' }}
+    </button>
+    <div class="vr d-none d-md-block"></div>
+    <div>
+      <span class="badge bg-secondary me-2">{{ curso().codigo }}</span>
+      <strong style="color: #101828; font-size: 1.02rem;">{{ curso().titulo }}</strong>
+    </div>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    @if (puedeEditar()) {
+      <span class="badge bg-light text-dark border">
+        <i class="bi bi-person-check me-1"></i> Asignado a: {{ nombreAlumnoAsignado() }}
+      </span>
+    }
+    <span class="small text-secondary">Nivel: <strong>{{ curso().nivel }}</strong></span>
+    <span class="badge rounded-pill" style="background: #7d1d27;">Nota mín: {{ curso().notaMinima }}/20</span>
+  </div>
+</div>
+
+<div class="course-player-wrapper">
+
+  <!-- ========================================================= -->
+  <!-- COLUMNA IZQUIERDA: JERARQUÍA 1 -> 1.1 -> 1.1.1 (CISCO)    -->
+  <!-- ========================================================= -->
+  <div class="course-sidebar" [class.colapsado]="sidebarColapsado()">
+    <div class="p-3 border-bottom bg-white">
+      <div class="d-flex justify-content-between align-items-center mb-2 gap-1">
+        <span class="fw-bold small" style="color: #101828;">
+          <i class="bi bi-diagram-3-fill me-1 text-danger"></i> Contenido del Curso
+        </span>
+        <div class="d-flex align-items-center gap-1">
+          @if (modulos().length > 0) {
+            <button type="button"
+                    class="btn btn-link btn-sm p-0 text-secondary text-decoration-none me-1"
+                    style="font-size: 0.72rem;"
+                    [title]="todosModulosAbiertos() ? 'Contraer todos los módulos' : 'Expandir todos los módulos'"
+                    (click)="alternarTodosLosModulos()">
+              <i class="bi" [ngClass]="todosModulosAbiertos() ? 'bi-arrows-collapse' : 'bi-arrows-expand'"></i>
+            </button>
+          }
+          <span class="badge bg-light text-dark border">{{ modulos().length }} mód.</span>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-between small mb-1">
+        <span class="text-secondary">Progreso</span>
+        <span class="fw-bold" style="color: #4b9e44;">{{ progresoCurso() }}%</span>
+      </div>
+      <div class="progress" style="height: 6px;">
+        <div class="progress-bar" role="progressbar"
+             [style.width.%]="progresoCurso()"
+             style="background-color: #4b9e44;"></div>
+      </div>
+
+      @if (puedeEditar()) {
+        <button type="button" class="btn btn-sm btn-shohin-dark w-100 mt-3 rounded-pill fw-semibold"
+                (click)="iniciarNuevoModulo()">
+          <i class="bi bi-folder-plus me-1"></i> + Agregar Módulo
+        </button>
+      }
+    </div>
+
+    <div class="p-3 overflow-auto flex-grow-1">
+
+      <!-- Presentación / Resumen General del Curso -->
+      <div class="module-box">
+        <div class="module-lesson-item ps-3 border-top-0"
+             [class.active]="vistaActiva() === 'INTRODUCCION'"
+             (click)="abrirIntroduccion()">
+          <span class="d-flex align-items-center gap-2">
+            <i class="bi bi-house-door-fill"></i>
+            <span>Presentación General del Curso</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- NIVEL 1: MÓDULOS (1, 2, 3...) -->
+      @for (mod of modulos(); track mod.moduloId; let mIdx = $index) {
+        <div class="module-box">
+          <div class="module-accordion-header" (click)="alternarAcordeon(mod.moduloId!)">
+            <div class="d-flex align-items-center gap-2 text-truncate">
+              <i class="bi small" [ngClass]="modulosAbiertos()[mod.moduloId!] ? 'bi-chevron-down' : 'bi-chevron-right'"></i>
+              <span class="text-truncate" [title]="mod.titulo">{{ mod.titulo }}</span>
+            </div>
+
+            @if (puedeEditar()) {
+              <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                <button type="button" class="btn btn-link btn-sm p-0 text-success"
+                        title="Agregar submódulo ({{ mIdx + 1 }}.1)"
+                        (click)="iniciarNuevoSubmodulo(mod, $event)">
+                  <i class="bi bi-plus-circle-fill"></i>
+                </button>
+                <button type="button" class="btn btn-link btn-sm p-0 text-secondary ms-1"
+                        title="Editar módulo / activar práctica"
+                        (click)="iniciarEdicionModulo(mod, $event)">
+                  <i class="bi bi-pencil-square"></i>
+                </button>
+                <button type="button" class="btn btn-link btn-sm p-0 text-danger ms-1"
+                        title="Eliminar módulo"
+                        (click)="eliminarModulo(mod, $event)">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            }
+          </div>
+
+          @if (modulosAbiertos()[mod.moduloId!]) {
+            <!-- NIVEL 2: SUBMÓDULOS (1.1, 1.2...) -->
+            @for (sub of mod.submodulos; track sub.submoduloId; let sIdx = $index) {
+              <div class="module-lesson-item"
+                   [class.active]="vistaActiva() === 'SUBMODULO' && submoduloSeleccionado()?.submoduloId === sub.submoduloId"
+                   (click)="abrirSubmodulo(mod, sub, (mIdx + 1) + '.' + (sIdx + 1), mIdx)">
+                <div class="d-flex align-items-center gap-2 text-truncate">
+                  @if (fueVisto(sub.submoduloId)) {
+                    <i class="bi bi-check-circle-fill text-success"></i>
+                  } @else {
+                    <i class="bi bi-circle text-muted" style="font-size: 0.72rem;"></i>
+                  }
+                  <span class="text-truncate">
+                    <strong>{{ mIdx + 1 }}.{{ sIdx + 1 }}</strong> {{ sub.titulo }}
+                  </span>
+                </div>
+                <div class="d-flex align-items-center gap-1 text-muted small flex-shrink-0">
+                  @if (sub.videoUrl) { <i class="bi bi-play-btn" title="Video"></i> }
+                  @if (sub.imagenUrl) { <i class="bi bi-image" title="Imagen"></i> }
+                  @if (sub.archivosAdjuntos?.length) { <i class="bi bi-paperclip" title="Documentos adjuntos"></i> }
+                  @if (puedeEditar()) {
+                    <button type="button" class="btn btn-link btn-sm p-0 text-success ms-1"
+                            title="Agregar sub-submódulo ({{ mIdx + 1 }}.{{ sIdx + 1 }}.1)"
+                            (click)="iniciarNuevoSubmodulo(mod, $event, sub)">
+                      <i class="bi bi-node-plus-fill"></i>
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <!-- NIVEL 3: SUB-SUBMÓDULOS (1.1.1, 1.1.2...) EN SCROLL VERTICAL -->
+              @for (hijo of sub.submodulosHijos; track hijo.submoduloId; let hIdx = $index) {
+                <div class="module-sublesson-item"
+                     [class.active]="vistaActiva() === 'SUBMODULO' && submoduloSeleccionado()?.submoduloId === sub.submoduloId && submoduloAnclaActiva() === hijo.submoduloId"
+                     (click)="irASubapartadoVertical(mod, sub, hijo, (mIdx + 1) + '.' + (sIdx + 1), mIdx)">
+                  <div class="d-flex align-items-center gap-2 text-truncate">
+                    @if (fueVisto(hijo.submoduloId)) {
+                      <i class="bi bi-check-circle-fill text-success" style="font-size: 0.75rem;"></i>
+                    } @else {
+                      <i class="bi bi-dot text-muted"></i>
+                    }
+                    <span class="text-truncate" title="Desplazarse a {{ mIdx + 1 }}.{{ sIdx + 1 }}.{{ hIdx + 1 }} {{ hijo.titulo }}">
+                      <strong>{{ mIdx + 1 }}.{{ sIdx + 1 }}.{{ hIdx + 1 }}</strong> {{ hijo.titulo }}
+                    </span>
+                  </div>
+                  <div class="d-flex align-items-center gap-1 text-muted small flex-shrink-0">
+                    @if (hijo.videoUrl) { <i class="bi bi-play-btn" title="Video"></i> }
+                    @if (hijo.imagenUrl) { <i class="bi bi-image" title="Imagen"></i> }
+                    @if (hijo.archivosAdjuntos?.length) { <i class="bi bi-paperclip" title="Documentos"></i> }
+                  </div>
+                </div>
+              }
+            } @empty {
+              <div class="px-3 py-2 small text-muted border-top bg-light">
+                Sin submódulos aún.
+                @if (puedeEditar()) {
+                  <a href="javascript:void(0)" class="text-danger fw-semibold ms-1" (click)="iniciarNuevoSubmodulo(mod)">
+                    + Crear {{ mIdx + 1 }}.1
+                  </a>
+                }
+              </div>
+            }
+
+            @if (mod.tienePractica) {
+              <div class="module-lesson-item"
+                   style="background-color: #fcfcfd;"
+                   [class.active]="vistaActiva() === 'PRACTICA_MODULO' && moduloSeleccionado()?.moduloId === mod.moduloId"
+                   (click)="abrirPracticaModulo(mod, mIdx)">
+                <span class="d-flex align-items-center gap-2">
+                  <i class="bi bi-patch-question-fill text-primary"></i>
+                  <span>Práctica del Módulo {{ mIdx + 1 }}</span>
+                </span>
+                <span class="badge bg-primary-subtle text-primary border" style="font-size: 0.65rem;">Refuerzo</span>
+              </div>
+            }
+          }
+        </div>
+      }
+
+      <!-- BLOQUE FINAL: EXAMEN OFICIAL DEL CURSO + BANCO DE PREGUNTAS -->
+      <div class="final-exam-card shadow-sm">
+        <div class="p-2 px-3 d-flex justify-content-between align-items-center text-white"
+             style="background: #7d1d27;">
+          <span class="small fw-bold">
+            <i class="bi bi-trophy-fill me-1"></i> Evaluación Final del Curso
+          </span>
+          <span class="badge bg-dark" style="font-size: 0.65rem;">0 - 20</span>
+        </div>
+
+        <div class="module-lesson-item ps-3 border-top-0"
+             [class.active]="vistaActiva() === 'EXAMEN_FINAL'"
+             (click)="abrirExamenFinal()">
+          <span class="d-flex align-items-center gap-2">
+            <i class="bi bi-ui-checks-grid"></i>
+            <span>Examen Final ({{ preguntasFinales().length }} preg.)</span>
+          </span>
+          <span class="badge bg-secondary" style="font-size: 0.65rem;">1 Intento</span>
+        </div>
+
+        @if (puedeEditar()) {
+          <div class="module-lesson-item ps-3"
+               [class.active]="vistaActiva() === 'BANCO_FINAL'"
+               (click)="abrirBancoFinal()">
+            <span class="d-flex align-items-center gap-2">
+              <i class="bi bi-plus-square-dotted text-danger"></i>
+              <span>Banco de Preguntas Finales</span>
+            </span>
+          </div>
+        }
+      </div>
+
+      @if (puedeEditar() && preguntasFinales().length === 0) {
+        <div class="alert alert-warning py-2 px-3 mt-2 small mb-0">
+          <i class="bi bi-lightbulb-fill me-1"></i>
+          <strong>Recomendado:</strong> Agregue preguntas al <strong>Examen Final</strong> para evaluar el curso completo.
+        </div>
+      }
+
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- ÁREA DERECHA: EDITOR ENRIQUECIDO Y REPRODUCTOR MULTIMEDIA -->
+  <!-- ========================================================= -->
+  <div #areaContenidoDerecha class="course-content-area">
+    <div class="course-content-inner">
+
+      @if (alertaExito()) {
+        <div class="alert alert-success alert-dismissible fade show py-2 small shadow-sm">
+          <i class="bi bi-check-circle-fill me-2"></i>{{ alertaExito() }}
+          <button type="button" class="btn-close py-2" (click)="alertaExito.set('')"></button>
+        </div>
+      }
+
+      @if (alertaError()) {
+        <div class="alert alert-danger alert-dismissible fade show py-2 small shadow-sm">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ alertaError() }}
+          <button type="button" class="btn-close py-2" (click)="alertaError.set('')"></button>
+        </div>
+      }
+
+      <!-- FORMULARIO: CREAR O EDITAR MÓDULO (NIVEL 1) -->
+      @if (mostrarFormModulo() && puedeEditar()) {
+        <div class="card border-0 shadow-sm mb-4" style="border-top: 4px solid #1e2229 !important;">
+          <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="fw-bold mb-0">
+                <i class="bi bi-folder-plus me-2 text-danger"></i>
+                {{ editandoModuloId() ? 'Configurar Módulo' : 'Crear Nuevo Módulo' }}
+              </h6>
+              <button type="button" class="btn btn-sm btn-light" (click)="mostrarFormModulo.set(false)">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-7">
+                <label class="form-label small fw-semibold">Título del Módulo *</label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="formModulo.titulo"
+                       placeholder="Ej: Módulo 1: Introducción / Módulo 2: Mejoras Informáticas">
+              </div>
+              <div class="col-md-5">
+                <label class="form-label small fw-semibold">Descripción breve (Opcional)</label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="formModulo.descripcion"
+                       placeholder="Resumen corto del módulo">
+              </div>
+              <div class="col-12">
+                <div class="form-check form-switch bg-light border rounded-3 p-2 ps-5">
+                  <input class="form-check-input" type="checkbox" id="switchPractica"
+                         [(ngModel)]="formModulo.tienePractica">
+                  <label class="form-check-label small fw-semibold" for="switchPractica">
+                    Incluir una práctica / evaluación de refuerzo al finalizar este módulo
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-3">
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="mostrarFormModulo.set(false)">Cancelar</button>
+              <button type="button" class="btn btn-sm btn-shohin-dark px-4" (click)="guardarModulo()">
+                {{ editandoModuloId() ? 'Guardar Cambios' : 'Crear Módulo' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- FORMULARIO CON EDITOR RICO Y ADJUNTOS: SUBMÓDULO (1.1) O SUB-SUBMÓDULO (1.1.1) -->
+      @if (mostrarFormSubmodulo() && puedeEditar() && moduloPadreParaSub(); as modPadre) {
+        <div class="card border-0 shadow-sm mb-4" style="border-top: 4px solid #7d1d27 !important;">
+          <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="fw-bold mb-0">
+                <i class="bi bi-file-earmark-richtext me-2 text-danger"></i>
+                @if (editandoSubmoduloId()) {
+                  Editar Contenido
+                } @else if (submoduloPadreParaSub(); as subPadre) {
+                  Nuevo Sub-submódulo dentro de "{{ subPadre.titulo }}" (Nivel 1.1.1)
+                } @else {
+                  Nuevo Submódulo en "{{ modPadre.titulo }}" (Nivel 1.1)
+                }
+              </h6>
+              <button type="button" class="btn btn-sm btn-light" (click)="mostrarFormSubmodulo.set(false)">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Título *</label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="formSubmodulo.titulo"
+                       placeholder="Ej: Protocolos de ingreso y credenciales">
+              </div>
+
+              <!-- EDITOR DE TEXTO ENRIQUECIDO (NEGRITA, CURSIVA, TACHADO, LISTAS, IMÁGENES) -->
+              <div class="col-12">
+                <label class="form-label small fw-semibold">
+                  Contenido Enriquecido (Negrita, Cursiva, Tachado, Listas e Imágenes)
+                </label>
+
+                <div class="rich-editor-toolbar">
+                  <button type="button" class="btn btn-sm btn-light border" title="Negrita"
+                          (mousedown)="$event.preventDefault(); ejecutarFormato('bold')">
+                    <strong>B</strong>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-light border" title="Cursiva"
+                          (mousedown)="$event.preventDefault(); ejecutarFormato('italic')">
+                    <em>I</em>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-light border" title="Subrayado"
+                          (mousedown)="$event.preventDefault(); ejecutarFormato('underline')">
+                    <u>U</u>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-light border" title="Tachado"
+                          (mousedown)="$event.preventDefault(); ejecutarFormato('strikeThrough')">
+                    <s>S</s>
+                  </button>
+                  <div class="vr mx-1"></div>
+                  <button type="button" class="btn btn-sm btn-light border" title="Subtítulo"
+                          (mousedown)="$event.preventDefault(); ejecutarFormato('formatBlock', 'H5')">
+                    <i class="bi bi-type-h2"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-light border" title="Lista con viñetas"
+                          (mousedown)="$event.preventDefault(); ejecutarFormato('insertUnorderedList')">
+                    <i class="bi bi-list-ul"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-light border" title="Lista numerada"
+                          (mousedown)="$event.preventDefault(); ejecutarFormato('insertOrderedList')">
+                    <i class="bi bi-list-ol"></i>
+                  </button>
+                  <div class="vr mx-1"></div>
+                  <!-- ALINEACIÓN DE TEXTO: IZQUIERDA, CENTRO, DERECHA Y JUSTIFICAR -->
+                  <button type="button" class="btn btn-sm btn-light border" title="Alinear texto a la izquierda"
+                          (mousedown)="$event.preventDefault(); ejecutarFormato('justifyLeft')">
+                    <i class="bi bi-text-left"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-light border" title="Centrar texto"
+                          (mousedown)="$event.preventDefault(); ejecutarFormato('justifyCenter')">
+                    <i class="bi bi-text-center"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-light border" title="Alinear texto a la derecha"
+                          (mousedown)="$event.preventDefault(); ejecutarFormato('justifyRight')">
+                    <i class="bi bi-text-right"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-light border" title="Justificar texto"
+                          (mousedown)="$event.preventDefault(); ejecutarFormato('justifyFull')">
+                    <i class="bi bi-justify"></i>
+                  </button>
+                  <div class="vr mx-1"></div>
+                  <!-- DISEÑO 2 COLUMNAS (TEXTO IZQUIERDA + IMAGEN DERECHA) -->
+                  <button type="button" class="btn btn-sm btn-light border" title="Insertar diseño 2 columnas: Texto a la izquierda + Imagen a la derecha"
+                          (mousedown)="$event.preventDefault()"
+                          (click)="insertarDisenoDosColumnas()">
+                    <i class="bi bi-layout-split me-1 text-dark"></i>2 Cols
+                  </button>
+                  <!-- BLOQUES DESTACADOS MINIMALISTAS (ALERTA, CONSEJO, CHECKLIST) -->
+                  <button type="button" class="btn btn-sm btn-light border"
+                          title="Insertar caja de Alerta de Seguridad"
+                          (mousedown)="$event.preventDefault()"
+                          (click)="insertarBloqueDestacado('ALERTA')">
+                    <i class="bi bi-exclamation-circle text-danger me-1"></i>Alerta
+                  </button>
+                  <button type="button" class="btn btn-sm btn-light border"
+                          title="Insertar caja de Consejo Clave"
+                          (mousedown)="$event.preventDefault()"
+                          (click)="insertarBloqueDestacado('CONSEJO')">
+                    <i class="bi bi-info-circle text-primary me-1"></i>Consejo
+                  </button>
+                  <button type="button" class="btn btn-sm btn-light border"
+                          title="Insertar Checklist Operativo"
+                          (mousedown)="$event.preventDefault()"
+                          (click)="insertarBloqueDestacado('CHECKLIST')">
+                    <i class="bi bi-check2-square text-success me-1"></i>Checklist
+                  </button>
+                  <div class="vr mx-1"></div>
+                  <button type="button" class="btn btn-sm btn-light border" title="Insertar imagen por link en el texto"
+                          (mousedown)="$event.preventDefault()"
+                          (click)="insertarImagenPorLinkEnTexto()">
+                    <i class="bi bi-link-45deg me-1"></i>Img Link
+                  </button>
+                  <label class="btn btn-sm btn-light border mb-0" title="Subir imagen desde su PC, recortarla y elegir su tamaño"
+                         (mousedown)="guardarSeleccionEditor()">
+                    <i class="bi bi-crop me-1 text-primary"></i>
+                    {{ subiendoImagenTexto() ? 'Subiendo...' : 'Subir y Editar Img' }}
+                    <input type="file" accept="image/*" hidden (change)="alSubirImagenEnTexto($event)">
+                  </label>
+                  <button type="button" class="btn btn-sm btn-light border ms-auto" title="Limpiar formato"
+                          (mousedown)="$event.preventDefault(); ejecutarFormato('removeFormat')">
+                    <i class="bi bi-eraser"></i>
+                  </button>
+                </div>
+
+                <!-- BARRA RÁPIDA AL HACER CLIC EN UNA IMAGEN DENTRO DEL TEXTO -->
+                @if (imagenActivaEditor()) {
+                  <div class="selected-img-toolbar">
+                    <span class="fw-bold text-danger">
+                      <i class="bi bi-bounding-box-circles me-1"></i>Imagen seleccionada:
+                    </span>
+
+                    <button type="button" class="btn btn-sm btn-white bg-white border py-0 px-2"
+                            title="Disminuir tamaño (-10%)"
+                            (click)="cambiarTamanoImgActiva(anchoImgActiva() - 10)">
+                      <i class="bi bi-zoom-out"></i> -
+                    </button>
+
+                    <input type="range" class="form-range" style="width: 110px;"
+                           min="15" max="100" step="5"
+                           [ngModel]="anchoImgActiva()"
+                           (ngModelChange)="cambiarTamanoImgActiva($event)">
+
+                    <button type="button" class="btn btn-sm btn-white bg-white border py-0 px-2"
+                            title="Agrandar tamaño (+10%)"
+                            (click)="cambiarTamanoImgActiva(anchoImgActiva() + 10)">
+                      <i class="bi bi-zoom-in"></i> +
+                    </button>
+
+                    <span class="badge bg-dark">{{ anchoImgActiva() }}%</span>
+
+                    <div class="btn-group btn-group-sm">
+                      <button type="button" class="btn btn-outline-secondary py-0 px-2" (click)="cambiarTamanoImgActiva(30)">30%</button>
+                      <button type="button" class="btn btn-outline-secondary py-0 px-2" (click)="cambiarTamanoImgActiva(50)">50%</button>
+                      <button type="button" class="btn btn-outline-secondary py-0 px-2" (click)="cambiarTamanoImgActiva(75)">75%</button>
+                      <button type="button" class="btn btn-outline-secondary py-0 px-2" (click)="cambiarTamanoImgActiva(100)">100%</button>
+                    </div>
+
+                    <div class="vr mx-1"></div>
+
+                    <div class="btn-group btn-group-sm" title="Posición de la imagen (o flotante al lado del texto)">
+                      <button type="button" class="btn py-0 px-2" title="Bloque a la izquierda"
+                              [ngClass]="alineacionImgActiva() === 'left' ? 'btn-dark' : 'btn-outline-secondary'"
+                              (click)="cambiarAlineacionImgActiva('left')">
+                        <i class="bi bi-text-left"></i>
+                      </button>
+                      <button type="button" class="btn py-0 px-2" title="Centrada"
+                              [ngClass]="alineacionImgActiva() === 'center' ? 'btn-dark' : 'btn-outline-secondary'"
+                              (click)="cambiarAlineacionImgActiva('center')">
+                        <i class="bi bi-text-center"></i>
+                      </button>
+                      <button type="button" class="btn py-0 px-2" title="Bloque a la derecha"
+                              [ngClass]="alineacionImgActiva() === 'right' ? 'btn-dark' : 'btn-outline-secondary'"
+                              (click)="cambiarAlineacionImgActiva('right')">
+                        <i class="bi bi-text-right"></i>
+                      </button>
+                      <button type="button" class="btn py-0 px-2" title="Imagen a la izquierda con texto al costado"
+                              [ngClass]="alineacionImgActiva() === 'float-left' ? 'btn-danger' : 'btn-outline-secondary'"
+                              (click)="cambiarAlineacionImgActiva('float-left')">
+                        <i class="bi bi-layout-sidebar"></i>
+                      </button>
+                      <button type="button" class="btn py-0 px-2" title="Texto a la izquierda e imagen a la derecha"
+                              [ngClass]="alineacionImgActiva() === 'float-right' ? 'btn-danger' : 'btn-outline-secondary'"
+                              (click)="cambiarAlineacionImgActiva('float-right')">
+                        <i class="bi bi-layout-sidebar-reverse"></i>
+                      </button>
+                    </div>
+
+                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
+                            title="Recortar o rotar esta imagen"
+                            (click)="recortarImgActivaDelEditor()">
+                      <i class="bi bi-crop me-1"></i>Recortar
+                    </button>
+
+                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 ms-auto"
+                            title="Eliminar esta imagen del contenido"
+                            (click)="eliminarImgActivaEditor()">
+                      <i class="bi bi-trash"></i> Quitar
+                    </button>
+                  </div>
+                }
+
+                <div #editorRico
+                     class="rich-editor-area"
+                     contenteditable="true"
+                     data-placeholder="Escriba aquí la información, seleccione palabras para aplicar negrita, cursiva o tachado, e inserte imágenes (haga clic sobre cualquier imagen insertada para agrandarla, disminuirla o recortarla)..."
+                     (click)="alHacerClicEnEditor($event)"
+                     (keyup)="guardarSeleccionEditor(); sincronizarHtmlEditor()"
+                     (input)="sincronizarHtmlEditor()"></div>
+              </div>
+
+              <div class="col-md-6">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <label class="form-label small fw-semibold mb-0">
+                    <i class="bi bi-image me-1 text-primary"></i> Imagen Destacada (Link o desde PC)
+                  </label>
+                  <label class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" style="font-size: 0.78rem;">
+                    <i class="bi bi-crop me-1"></i>Subir y recortar desde PC
+                    <input type="file" accept="image/*" hidden (change)="alSubirImagenDestacada($event)">
+                  </label>
+                </div>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="formSubmodulo.imagenUrl"
+                       placeholder="https://ejemplo.com/foto.jpg">
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">
+                  <i class="bi bi-youtube me-1 text-danger"></i> Video Adjunto YouTube (Opcional)
+                </label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="formSubmodulo.videoUrl"
+                       placeholder="https://www.youtube.com/watch?v=...">
+              </div>
+
+              <!-- SUBIDA DE DOCUMENTOS: PDF, WORD, POWERPOINT -->
+              <div class="col-12">
+                <div class="bg-light border rounded-3 p-3">
+                  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <div>
+                      <div class="small fw-semibold">
+                        <i class="bi bi-paperclip me-1 text-danger"></i>
+                        Archivos Adjuntos (PDF, Word o PowerPoint)
+                      </div>
+                      <small class="text-muted">Los alumnos podrán visualizarlos y descargarlos directamente aquí.</small>
+                    </div>
+                    <label class="btn btn-sm btn-outline-dark rounded-pill px-3 mb-0">
+                      @if (subiendoArchivo()) {
+                        <span class="spinner-border spinner-border-sm me-1"></span> Subiendo...
+                      } @else {
+                        <i class="bi bi-cloud-arrow-up me-1"></i> Subir PDF / Word / PPT
+                      }
+                      <input type="file"
+                             accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx"
+                             hidden
+                             [disabled]="subiendoArchivo()"
+                             (change)="alSeleccionarDocumentoAdjunto($event)">
+                    </label>
+                  </div>
+
+                  @if (formSubmodulo.archivosAdjuntos?.length) {
+                    <div class="vstack gap-2 mt-2">
+                      @for (arc of formSubmodulo.archivosAdjuntos; track arc.url; let aIdx = $index) {
+                        <div class="bg-white border rounded px-3 py-2 d-flex justify-content-between align-items-center small">
+                          <span class="text-truncate">
+                            <i class="bi me-2" [ngClass]="iconoDocumento(arc.tipo)"></i>
+                            <strong>{{ arc.nombre }}</strong>
+                            @if (arc.tamanoKb) {
+                              <span class="text-muted ms-1">({{ arc.tamanoKb }} KB)</span>
+                            }
+                          </span>
+                          <button type="button" class="btn btn-sm text-danger p-0 ms-2" (click)="quitarArchivoDeFormulario(aIdx)">
+                            <i class="bi bi-x-circle-fill"></i>
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-3">
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="mostrarFormSubmodulo.set(false)">Cancelar</button>
+              <button type="button" class="btn btn-sm btn-shohin-wine px-4" (click)="guardarSubmodulo()">
+                {{ editandoSubmoduloId() ? 'Guardar Cambios' : 'Guardar Contenido' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- VISTA A: PRESENTACIÓN GENERAL DEL CURSO -->
+      @if (vistaActiva() === 'INTRODUCCION') {
+        <div class="mb-2 text-secondary small">
+          <i class="bi bi-mortarboard me-1"></i> Introducción General · {{ curso().codigo }}
+        </div>
+        <h3 class="fw-bold mb-3" style="color: #101828;">{{ curso().titulo }}</h3>
+
+        @if (portadaUrl()) {
+          <div class="lesson-image-box mb-4 shadow-sm" style="max-height: 360px;">
+            <img [src]="portadaUrl()" [alt]="curso().titulo" class="w-100" style="max-height: 360px; object-fit: cover;">
+          </div>
+        }
+
+        @if (videoGeneralUrl()) {
+          <div class="video-stage mb-4">
+            <div class="ratio ratio-16x9">
+              <iframe [src]="sanitizarVideo(videoGeneralUrl())"
+                      title="Video introductorio del curso"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowfullscreen></iframe>
+            </div>
+          </div>
+        }
+
+        <div class="card border shadow-sm mb-4">
+          <div class="card-body p-4">
+            <h6 class="fw-bold mb-2">
+              <i class="bi bi-journal-text me-2 text-danger"></i>Objetivo y Resumen de la Capacitación
+            </h6>
+            <p class="text-secondary small mb-3">{{ objetivoLimpio() }}</p>
+            <hr>
+            <p class="text-secondary mb-0" style="line-height: 1.75; white-space: pre-line;">{{ manualGeneralTexto() }}</p>
+          </div>
+        </div>
+
+        @if (puedeEditar() && modulos().length === 0) {
+          <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div class="small text-secondary">
+              <strong>Arme el temario en niveles (1 ➔ 1.1 ➔ 1.1.1):</strong> Agregue módulos, subtemas con texto rico, videos y documentos PDF/Word/PPT.
+            </div>
+            <button class="btn btn-sm btn-shohin-dark rounded-pill px-3" (click)="iniciarNuevoModulo()">
+              + Crear Módulo 1
+            </button>
+          </div>
+        }
+
+        <div class="d-flex justify-content-end">
+          <button class="btn btn-shohin-dark rounded-pill px-4" (click)="irAlSiguientePaso()">
+            {{ modulos().length > 0 ? 'Comenzar Módulo 1' : 'Ir al Examen Final' }}
+            <i class="bi bi-arrow-right ms-1"></i>
+          </button>
+        </div>
+      }
+
+      <!-- VISTA B: LECTURA DE SUBMÓDULO (1.1) + SCROLL VERTICAL CONTINUO DE SUS SUB-SUBMÓDULOS (1.1.1, 1.1.2...) -->
+      @if (vistaActiva() === 'SUBMODULO' && submoduloSeleccionado(); as subSel) {
+        @if (moduloSeleccionado(); as modSel) {
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+            <div class="text-secondary small">
+              <i class="bi bi-folder2-open me-1"></i>
+              {{ modSel.titulo }} &gt; <strong>{{ numeracionActiva() }}</strong>
+            </div>
+
+            @if (puedeEditar()) {
+              <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-sm btn-outline-success"
+                        (click)="iniciarNuevoSubmodulo(modSel, undefined, subSel)">
+                  <i class="bi bi-node-plus me-1"></i> + Agregar {{ numeracionActiva() }}.{{ (subSel.submodulosHijos?.length || 0) + 1 }}
+                </button>
+                <button class="btn btn-sm btn-outline-secondary"
+                        (click)="iniciarEdicionSubmodulo(modSel, subSel)">
+                  <i class="bi bi-pencil me-1"></i> Editar {{ numeracionActiva() }}
+                </button>
+                <button class="btn btn-sm btn-outline-danger" (click)="eliminarSubmoduloEspecifico(subSel)">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            }
+          </div>
+
+          <h3 class="fw-bold mb-3" style="color: #101828;">
+            {{ numeracionActiva() }} {{ subSel.titulo }}
+          </h3>
+
+          <!-- Índice rápido de anclas si existen 1.1.1, 1.1.2... debajo -->
+          @if (subSel.submodulosHijos?.length) {
+            <div class="bg-light border rounded-3 px-3 py-2 mb-4 d-flex flex-wrap align-items-center gap-2">
+              <span class="small fw-semibold text-secondary me-1">
+                <i class="bi bi-arrow-down-circle me-1 text-danger"></i>En este tema (baje con scroll):
+              </span>
+              @for (hijoNav of subSel.submodulosHijos; track hijoNav.submoduloId; let navIdx = $index) {
+                <button type="button"
+                        class="btn btn-sm rounded-pill px-3 py-0"
+                        [ngClass]="submoduloAnclaActiva() === hijoNav.submoduloId ? 'btn-shohin-wine' : 'btn-white bg-white border'"
+                        (click)="irASubapartadoVertical(modSel, subSel, hijoNav, numeracionActiva(), indiceModuloSel())">
+                  <strong>{{ numeracionActiva() }}.{{ navIdx + 1 }}</strong> {{ hijoNav.titulo }}
+                </button>
+              }
+            </div>
+          }
+
+          <!-- Video embebido de 1.1 si existe -->
+          @if (subSel.videoUrl) {
+            <div class="video-stage mb-4">
+              <div class="ratio ratio-16x9">
+                <iframe [src]="sanitizarVideo(subSel.videoUrl)"
+                        title="Video del subtema"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowfullscreen></iframe>
+              </div>
+            </div>
+          }
+
+          <!-- Contenido enriquecido de 1.1 -->
+          @if (subSel.contenido) {
+            <div class="card border shadow-sm mb-4">
+              <div class="card-body p-4 rich-content-render"
+                   [innerHTML]="renderizarContenidoRico(subSel.contenido)">
+              </div>
+            </div>
+          }
+
+          <!-- Imagen destacada de 1.1 -->
+          @if (subSel.imagenUrl) {
+            <div class="lesson-image-box p-3 mb-4 shadow-sm">
+              <img [src]="subSel.imagenUrl" [alt]="subSel.titulo" class="rounded">
+              <div class="mt-2">
+                <a [href]="subSel.imagenUrl" target="_blank" rel="noopener" class="small text-secondary text-decoration-none">
+                  <i class="bi bi-box-arrow-up-right me-1"></i> Abrir imagen en tamaño completo
+                </a>
+              </div>
+            </div>
+          }
+
+          <!-- DOCUMENTOS ADJUNTOS DE 1.1 -->
+          @if (subSel.archivosAdjuntos?.length) {
+            <div class="mb-4">
+              <h6 class="fw-bold mb-2" style="color: #101828;">
+                <i class="bi bi-folder-symlink me-2 text-danger"></i>Material y Documentos de {{ numeracionActiva() }}
+              </h6>
+              <div class="vstack gap-2">
+                @for (arc of subSel.archivosAdjuntos; track arc.url) {
+                  <div class="doc-attachment-card shadow-sm">
+                    <div class="d-flex align-items-center gap-3">
+                      <i class="bi fs-3" [ngClass]="iconoDocumento(arc.tipo)"></i>
+                      <div>
+                        <div class="fw-semibold" style="color: #101828;">{{ arc.nombre }}</div>
+                        <small class="text-muted">
+                          Formato {{ arc.tipo }}
+                          @if (arc.tamanoKb) { · {{ arc.tamanoKb }} KB }
+                        </small>
+                      </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                      @if (esVisorEmbebible(arc)) {
+                        <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3"
+                                (click)="abrirArchivoEnVisor(subSel.submoduloId, arc)">
+                          <i class="bi me-1" [ngClass]="obtenerVisorDeBloque(subSel.submoduloId)?.url === arc.url ? 'bi-eye-slash' : 'bi-eye'"></i>
+                          {{ obtenerVisorDeBloque(subSel.submoduloId)?.url === arc.url ? 'Cerrar visor' : 'Ver aquí' }}
+                        </button>
+                      }
+                      <a [href]="arc.url" target="_blank" rel="noopener"
+                         class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                        <i class="bi bi-box-arrow-up-right me-1"></i> Abrir
+                      </a>
+                      <a [href]="obtenerUrlDescarga(arc)" [download]="arc.nombre"
+                         class="btn btn-sm btn-shohin-dark rounded-pill px-3">
+                        <i class="bi bi-download me-1"></i> Descargar
+                      </a>
+                    </div>
+                  </div>
+                }
+              </div>
+
+              @if (obtenerVisorDeBloque(subSel.submoduloId); as visorPrincipal) {
+                <div class="mt-3 p-3 bg-light border rounded-3 shadow-sm">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <strong class="small">
+                      <i class="bi me-1" [ngClass]="iconoDocumento(visorPrincipal.tipo)"></i>
+                      Vista previa: {{ visorPrincipal.nombre }}
+                    </strong>
+                    <button type="button" class="btn btn-sm btn-light border" (click)="cerrarVisorDeBloque(subSel.submoduloId)">
+                      Cerrar
+                    </button>
+                  </div>
+
+                  @if (visorPrincipal.tipo === 'PDF') {
+                    <iframe [src]="sanitizarRecursoUrl(visorPrincipal.url)"
+                            class="pdf-viewer-frame"
+                            title="Visor de documento PDF"></iframe>
+                  } @else if (visorPrincipal.tipo === 'IMAGEN') {
+                    <div class="text-center">
+                      <img [src]="visorPrincipal.url" [alt]="visorPrincipal.nombre" class="img-fluid rounded border">
+                    </div>
+                  } @else {
+                    <iframe [src]="obtenerUrlVisorOfficeOnline(visorPrincipal.url)"
+                            class="pdf-viewer-frame"
+                            title="Visor Microsoft Office"></iframe>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          @if (!subSel.videoUrl && !subSel.contenido && !subSel.imagenUrl && !subSel.archivosAdjuntos?.length && !subSel.submodulosHijos?.length) {
+            <div class="alert alert-light border text-muted small mb-4">
+              Este submódulo aún no tiene contenido cargado.
+            </div>
+          }
+
+          <!-- =============================================================== -->
+          <!-- CASCADA VERTICAL CONTINUA: SUB-SUBMÓDULOS 1.1.1, 1.1.2, 1.1.3... -->
+          <!-- =============================================================== -->
+          @if (subSel.submodulosHijos?.length) {
+            @for (hijo of subSel.submodulosHijos; track hijo.submoduloId; let hIdx = $index) {
+              <section class="vertical-subsection-block"
+                       [id]="'apartado-vertical-' + hijo.submoduloId"
+                       [class.ancla-activa]="submoduloAnclaActiva() === hijo.submoduloId">
+
+                <div class="vertical-subsection-header">
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="badge rounded-pill" style="background: #7d1d27; font-size: 0.82rem;">
+                      {{ numeracionActiva() }}.{{ hIdx + 1 }}
+                    </span>
+                    <h5 class="fw-bold mb-0" style="color: #101828;">{{ hijo.titulo }}</h5>
+                  </div>
+
+                  @if (puedeEditar()) {
+                    <div class="d-flex gap-2">
+                      <button type="button" class="btn btn-sm btn-outline-secondary bg-white"
+                              (click)="iniciarEdicionSubmodulo(modSel, hijo)">
+                        <i class="bi bi-pencil me-1"></i> Editar {{ numeracionActiva() }}.{{ hIdx + 1 }}
+                      </button>
+                      <button type="button" class="btn btn-sm btn-outline-danger bg-white"
+                              (click)="eliminarSubmoduloEspecifico(hijo)">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </div>
+                  }
+                </div>
+
+                @if (hijo.videoUrl) {
+                  <div class="video-stage mb-4">
+                    <div class="ratio ratio-16x9">
+                      <iframe [src]="sanitizarVideo(hijo.videoUrl)"
+                              [title]="hijo.titulo"
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                              allowfullscreen></iframe>
+                    </div>
+                  </div>
+                }
+
+                @if (hijo.contenido) {
+                  <div class="card border shadow-sm mb-4">
+                    <div class="card-body p-4 rich-content-render"
+                         [innerHTML]="renderizarContenidoRico(hijo.contenido)">
+                    </div>
+                  </div>
+                }
+
+                @if (hijo.imagenUrl) {
+                  <div class="lesson-image-box p-3 mb-4 shadow-sm">
+                    <img [src]="hijo.imagenUrl" [alt]="hijo.titulo" class="rounded">
+                    <div class="mt-2">
+                      <a [href]="hijo.imagenUrl" target="_blank" rel="noopener" class="small text-secondary text-decoration-none">
+                        <i class="bi bi-box-arrow-up-right me-1"></i> Abrir imagen en tamaño completo
+                      </a>
+                    </div>
+                  </div>
+                }
+
+                @if (hijo.archivosAdjuntos?.length) {
+                  <div class="mb-4">
+                    <h6 class="fw-bold mb-2 small text-uppercase text-secondary">
+                      <i class="bi bi-paperclip me-1 text-danger"></i>
+                      Documentos de {{ numeracionActiva() }}.{{ hIdx + 1 }}
+                    </h6>
+                    <div class="vstack gap-2">
+                      @for (arcHijo of hijo.archivosAdjuntos; track arcHijo.url) {
+                        <div class="doc-attachment-card shadow-sm">
+                          <div class="d-flex align-items-center gap-3">
+                            <i class="bi fs-3" [ngClass]="iconoDocumento(arcHijo.tipo)"></i>
+                            <div>
+                              <div class="fw-semibold" style="color: #101828;">{{ arcHijo.nombre }}</div>
+                              <small class="text-muted">
+                                Formato {{ arcHijo.tipo }}
+                                @if (arcHijo.tamanoKb) { · {{ arcHijo.tamanoKb }} KB }
+                              </small>
+                            </div>
+                          </div>
+
+                          <div class="d-flex gap-2">
+                            @if (esVisorEmbebible(arcHijo)) {
+                              <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3"
+                                      (click)="abrirArchivoEnVisor(hijo.submoduloId, arcHijo)">
+                                <i class="bi me-1" [ngClass]="obtenerVisorDeBloque(hijo.submoduloId)?.url === arcHijo.url ? 'bi-eye-slash' : 'bi-eye'"></i>
+                                {{ obtenerVisorDeBloque(hijo.submoduloId)?.url === arcHijo.url ? 'Cerrar visor' : 'Ver aquí' }}
+                              </button>
+                            }
+                            <a [href]="arcHijo.url" target="_blank" rel="noopener"
+                               class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                              <i class="bi bi-box-arrow-up-right me-1"></i> Abrir
+                            </a>
+                            <a [href]="obtenerUrlDescarga(arcHijo)" [download]="arcHijo.nombre"
+                               class="btn btn-sm btn-shohin-dark rounded-pill px-3">
+                              <i class="bi bi-download me-1"></i> Descargar
+                            </a>
+                          </div>
+                        </div>
+                      }
+                    </div>
+
+                    @if (obtenerVisorDeBloque(hijo.submoduloId); as visorHijo) {
+                      <div class="mt-3 p-3 bg-light border rounded-3 shadow-sm">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                          <strong class="small">
+                            <i class="bi me-1" [ngClass]="iconoDocumento(visorHijo.tipo)"></i>
+                            Vista previa: {{ visorHijo.nombre }}
+                          </strong>
+                          <button type="button" class="btn btn-sm btn-light border" (click)="cerrarVisorDeBloque(hijo.submoduloId)">
+                            Cerrar
+                          </button>
+                        </div>
+
+                        @if (visorHijo.tipo === 'PDF') {
+                          <iframe [src]="sanitizarRecursoUrl(visorHijo.url)"
+                                  class="pdf-viewer-frame"
+                                  title="Visor de documento PDF"></iframe>
+                        } @else if (visorHijo.tipo === 'IMAGEN') {
+                          <div class="text-center">
+                            <img [src]="visorHijo.url" [alt]="visorHijo.nombre" class="img-fluid rounded border">
+                          </div>
+                        } @else {
+                          <iframe [src]="obtenerUrlVisorOfficeOnline(visorHijo.url)"
+                                  class="pdf-viewer-frame"
+                                  title="Visor Microsoft Office"></iframe>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (!hijo.videoUrl && !hijo.contenido && !hijo.imagenUrl && !hijo.archivosAdjuntos?.length) {
+                  <div class="alert alert-light border text-muted small mb-3">
+                    Apartado {{ numeracionActiva() }}.{{ hIdx + 1 }} sin contenido aún.
+                  </div>
+                }
+              </section>
+            }
+          }
+
+          <!-- Botón rápido al final del scroll para que el Instructor siga agregando 1.1.x hacia abajo -->
+          @if (puedeEditar()) {
+            <div class="my-4 text-center p-3 rounded-3" style="border: 1.5px dashed #d0d5dd; background: #fcfcfd;">
+              <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-4"
+                      (click)="iniciarNuevoSubmodulo(modSel, undefined, subSel)">
+                <i class="bi bi-plus-circle me-1"></i>
+                Agregar apartado vertical {{ numeracionActiva() }}.{{ (subSel.submodulosHijos?.length || 0) + 1 }} debajo
+              </button>
+            </div>
+          }
+
+          <div class="d-flex justify-content-between align-items-center pt-3 border-top mt-4">
+            @if (puedeEditar()) {
+              <button class="btn btn-sm btn-outline-dark rounded-pill px-3"
+                      (click)="cambiarSwitchPracticaRapido(modSel)">
+                <i class="bi me-1" [ngClass]="modSel.tienePractica ? 'bi-toggle-on text-success' : 'bi-toggle-off'"></i>
+                {{ modSel.tienePractica ? 'Práctica de fin de módulo: Activa' : 'Activar práctica al final de este módulo' }}
+              </button>
+            } @else {
+              <span></span>
+            }
+
+            <button class="btn btn-shohin-wine rounded-pill px-4" (click)="irAlSiguientePaso()">
+              Siguiente Submódulo <i class="bi bi-arrow-right ms-1"></i>
+            </button>
+          </div>
+        }
+      }
+
+      <!-- VISTA C: PRÁCTICA DE REFUERZO DEL MÓDULO -->
+      @if (vistaActiva() === 'PRACTICA_MODULO' && moduloSeleccionado(); as modSel) {
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+          <div>
+            <div class="text-secondary small">
+              <i class="bi bi-patch-question me-1"></i> Autoevaluación de Refuerzo · {{ modSel.titulo }}
+            </div>
+            <h3 class="fw-bold mb-0" style="color: #101828;">Práctica del Módulo {{ indiceModuloSel() + 1 }}</h3>
+          </div>
+
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-primary-subtle text-primary border px-3 py-2">
+              Práctica formativa (No afecta la nota final)
+            </span>
+            @if (puedeEditar()) {
+              <button class="btn btn-sm btn-outline-secondary rounded-pill px-3"
+                      (click)="abrirBancoFinal(modSel.moduloId || null)">
+                <i class="bi bi-magic me-1"></i> Generar con IA
+              </button>
+              <button class="btn btn-sm btn-shohin-dark rounded-pill px-3" (click)="abrirFormPreguntaEnPractica()">
+                <i class="bi bi-plus-lg me-1"></i> Agregar Pregunta
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (mostrarFormPreguntaPractica() && puedeEditar()) {
+          <div class="card border shadow-sm mb-4 bg-light">
+            <div class="card-body p-4">
+              <h6 class="fw-bold mb-3">Nueva Pregunta para {{ modSel.titulo }}</h6>
+              <div class="mb-2">
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="nuevaPreg.enunciado"
+                       placeholder="Enunciado de la pregunta *">
+              </div>
+              <div class="row g-2 mb-2">
+                <div class="col-md-6">
+                  <input type="text" class="form-control form-control-sm" [(ngModel)]="nuevaPreg.opcionA" placeholder="Opción A *">
+                </div>
+                <div class="col-md-6">
+                  <input type="text" class="form-control form-control-sm" [(ngModel)]="nuevaPreg.opcionB" placeholder="Opción B *">
+                </div>
+                <div class="col-md-6">
+                  <input type="text" class="form-control form-control-sm" [(ngModel)]="nuevaPreg.opcionC" placeholder="Opción C (Opcional)">
+                </div>
+                <div class="col-md-6">
+                  <input type="text" class="form-control form-control-sm" [(ngModel)]="nuevaPreg.opcionD" placeholder="Opción D (Opcional)">
+                </div>
+              </div>
+              <div class="row g-2 align-items-center">
+                <div class="col-md-3">
+                  <select class="form-select form-select-sm" [(ngModel)]="nuevaPreg.respuestaCorrecta">
+                    <option value="A">Correcta: A</option>
+                    <option value="B">Correcta: B</option>
+                    <option value="C">Correcta: C</option>
+                    <option value="D">Correcta: D</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <input type="text" class="form-control form-control-sm" [(ngModel)]="nuevaPreg.justificacion"
+                         placeholder="Explicación breve para mostrar al alumno (Opcional)">
+                </div>
+                <div class="col-md-3 text-end">
+                  <button class="btn btn-sm btn-shohin-wine w-100" (click)="guardarPregunta(true)">
+                    Guardar Pregunta
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+
+        @if (resultadoPractica(); as resPrac) {
+          <div class="alert shadow-sm mb-4"
+               [ngClass]="resPrac.porcentaje >= 70 ? 'alert-success' : 'alert-warning'">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <h6 class="fw-bold mb-1">
+                  Resultado de práctica: {{ resPrac.aciertos }} de {{ resPrac.totalPreguntas }} aciertos ({{ resPrac.porcentaje }}%)
+                </h6>
+                <small>Revise la retroalimentación debajo o vuelva a practicar antes de continuar.</small>
+              </div>
+              <button class="btn btn-sm btn-outline-dark" (click)="reintentarPractica()">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> Reintentar práctica
+              </button>
+            </div>
+          </div>
+        }
+
+        @for (p of preguntasPractica(); track p.preguntaId; let idx = $index) {
+          <div class="card border shadow-sm mb-3">
+            <div class="card-body p-4">
+              <div class="d-flex justify-content-between">
+                <h6 class="fw-bold mb-3">
+                  <span class="badge bg-primary me-2">{{ idx + 1 }}</span> {{ p.enunciado }}
+                </h6>
+                @if (puedeEditar()) {
+                  <button class="btn btn-sm text-danger p-0" (click)="eliminarPregunta(p.preguntaId!, true)">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                }
+              </div>
+
+              <div class="vstack gap-2">
+                @for (letra of obtenerLetrasDisponibles(p); track letra) {
+                  <label class="p-2 px-3 rounded border d-flex align-items-center gap-2"
+                         style="cursor: pointer;"
+                         [style.backgroundColor]="respuestasPractica[p.preguntaId!] === letra ? '#f2f4f7' : '#ffffff'">
+                    <input type="radio" class="form-check-input mt-0"
+                           [name]="'prac_' + p.preguntaId"
+                           [value]="letra"
+                           [disabled]="!!resultadoPractica()"
+                           [(ngModel)]="respuestasPractica[p.preguntaId!]">
+                    <strong>{{ letra }})</strong>
+                    <span>{{ obtenerTextoOpcion(p, letra) }}</span>
+                  </label>
+                }
+              </div>
+
+              @if (resultadoPractica()?.detallePorPregunta?.[p.preguntaId!]; as det) {
+                <div class="mt-3 p-2 px-3 rounded small"
+                     [ngClass]="det.acertada ? 'bg-success-subtle text-success-emphasis' : 'bg-danger-subtle text-danger-emphasis'">
+                  <strong>{{ det.acertada ? '¡Correcto!' : 'Respuesta correcta: ' + det.respuestaCorrecta }}</strong>
+                  @if (det.justificacion) {
+                    <span class="ms-1">— {{ det.justificacion }}</span>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        } @empty {
+          <div class="alert alert-light border text-muted small">
+            Este módulo tiene la práctica activada, pero aún no se han cargado preguntas.
+          </div>
+        }
+
+        <div class="d-flex justify-content-between align-items-center pt-3 border-top mt-3">
+          @if (preguntasPractica().length > 0 && !resultadoPractica()) {
+            <button class="btn btn-primary rounded-pill px-4"
+                    [disabled]="verificandoPractica()"
+                    (click)="comprobarPracticaModulo()">
+              <i class="bi bi-check2-all me-1"></i> Comprobar mis respuestas
+            </button>
+          } @else {
+            <span></span>
+          }
+
+          <button class="btn btn-shohin-dark rounded-pill px-4" (click)="irAlSiguientePaso()">
+            Siguiente módulo / Examen Final <i class="bi bi-arrow-right ms-1"></i>
+          </button>
+        </div>
+      }
+
+      <!-- VISTA D: EXAMEN FINAL OFICIAL DEL CURSO -->
+      @if (vistaActiva() === 'EXAMEN_FINAL') {
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+          <div>
+            <div class="text-secondary small">
+              <i class="bi bi-trophy me-1"></i> Certificación Final del Curso · {{ curso().codigo }}
+            </div>
+            <h3 class="fw-bold mb-0" style="color: #101828;">Examen Final de la Capacitación</h3>
+          </div>
+          <span class="badge bg-dark px-3 py-2">Intento Único · Escala Vigésimal (0 a 20)</span>
+        </div>
+
+        @if (!puedeEditar() && (resultadoExamenFinal() || evaluacionPrevia()); as notaFinal) {
+          <div class="card border-0 shadow-sm mb-4"
+               [style.borderLeft]="notaFinal.aprobado ? '5px solid #198754' : '5px solid #dc3545'">
+            <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+              <div>
+                <span class="badge mb-2 px-3 py-2" [ngClass]="notaFinal.aprobado ? 'bg-success' : 'bg-danger'">
+                  <i class="bi bi-lock-fill me-1"></i>
+                  EVALUACIÓN FINALIZADA · {{ notaFinal.aprobado ? 'APROBADO' : 'DESAPROBADO' }}
+                </span>
+                <h5 class="fw-bold mb-1">{{ curso().titulo }}</h5>
+                <p class="text-secondary small mb-2">
+                  Alumno: <strong>{{ notaFinal.nombreAlumno }}</strong> ·
+                  Nota mínima requerida: <strong>{{ curso().notaMinima }} / 20</strong>
+                </p>
+                <div class="alert alert-secondary py-2 px-3 mb-0 small d-inline-block">
+                  <i class="bi bi-shield-lock-fill me-1 text-danger"></i>
+                  <strong>Intento único registrado:</strong> Usted ya rindió esta evaluación oficial.
+                </div>
+              </div>
+              <div class="text-center p-3 rounded-3 bg-light border" style="min-width: 140px;">
+                <div class="small text-muted text-uppercase fw-bold">Calificación</div>
+                <div class="display-5 fw-bold" [ngClass]="notaFinal.aprobado ? 'text-success' : 'text-danger'">
+                  {{ notaFinal.puntaje }}
+                </div>
+                <div class="small text-secondary">sobre 20 puntos</div>
+              </div>
+            </div>
+          </div>
+        } @else {
+          @if (resultadoExamenFinal(); as resEx) {
+            <div class="alert p-4 shadow-sm mb-4"
+                 [ngClass]="resEx.aprobado ? 'alert-success' : 'alert-danger'">
+              <div class="d-flex justify-content-between align-items-center">
+                <div>
+                  <h5 class="fw-bold mb-1">
+                    Resultado: {{ resEx.aprobado ? 'APROBADO' : 'DESAPROBADO' }}
+                  </h5>
+                  <p class="mb-0 small">
+                    Respuestas correctas: <strong>{{ resEx.aciertos }} de {{ resEx.totalPreguntas }}</strong>
+                  </p>
+                </div>
+                <div class="display-6 fw-bold">{{ resEx.puntaje }} / 20</div>
+              </div>
+            </div>
+          }
+
+          @for (p of preguntasFinales(); track p.preguntaId; let idx = $index) {
+            <div class="card border shadow-sm mb-3">
+              <div class="card-body p-4">
+                <div class="d-flex justify-content-between">
+                  <h6 class="fw-bold mb-3" style="color: #101828;">
+                    <span class="badge bg-secondary me-2">Pregunta {{ idx + 1 }}</span>
+                    {{ p.enunciado }}
+                  </h6>
+                  @if (puedeEditar()) {
+                    <button class="btn btn-sm text-danger p-0" title="Eliminar pregunta"
+                            (click)="eliminarPregunta(p.preguntaId!, false)">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  }
+                </div>
+
+                <div class="vstack gap-2">
+                  @for (letra of obtenerLetrasDisponibles(p); track letra) {
+                    <label class="p-2 px-3 rounded border d-flex align-items-center gap-2"
+                           style="cursor: pointer;"
+                           [style.backgroundColor]="respuestasFinales[p.preguntaId!] === letra ? '#f2f4f7' : '#ffffff'"
+                           [style.borderColor]="respuestasFinales[p.preguntaId!] === letra ? '#262a30' : '#e4e7ec'">
+                      <input type="radio" class="form-check-input mt-0"
+                             [name]="'final_' + p.preguntaId"
+                             [value]="letra"
+                             [(ngModel)]="respuestasFinales[p.preguntaId!]">
+                      <strong class="me-1">{{ letra }})</strong>
+                      <span>{{ obtenerTextoOpcion(p, letra) }}</span>
+                    </label>
+                  }
+                </div>
+              </div>
+            </div>
+          } @empty {
+            <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <span>El Examen Final aún no tiene preguntas registradas en el banco.</span>
+              @if (puedeEditar()) {
+                <button class="btn btn-sm btn-shohin-wine" (click)="abrirBancoFinal()">
+                  + Configurar Banco de Preguntas Finales
+                </button>
+              }
+            </div>
+          }
+
+          @if (preguntasFinales().length > 0 && !puedeEditar()) {
+            <div class="alert alert-warning small py-2 mb-3">
+              <i class="bi bi-exclamation-circle-fill me-1"></i>
+              <strong>Importante:</strong> Solo dispone de <strong>un (1) intento</strong> para enviar este Examen Final.
+            </div>
+            <div class="d-grid mt-3">
+              <button class="btn btn-shohin-wine py-2 fw-bold rounded-pill"
+                      [disabled]="enviandoExamen()"
+                      (click)="enviarExamenFinal()">
+                <i class="bi bi-send-check me-2"></i> Enviar Examen Final Definitivo
+              </button>
+            </div>
+          }
+        }
+      }
+
+      <!-- VISTA E: BANCO DE PREGUNTAS + GENERADOR CON IA (MÓDULO O EXAMEN FINAL) -->
+      @if (vistaActiva() === 'BANCO_FINAL' && puedeEditar()) {
+        <div class="mb-2 text-secondary small">
+          <i class="bi bi-sliders me-1"></i> Configuración de Evaluaciones y Generación con IA
+        </div>
+        <h3 class="fw-bold mb-2" style="color: #101828;">Banco de Preguntas y Generador con IA</h3>
+        <p class="text-secondary small mb-4">
+          Elige si deseas generar o registrar preguntas para un <strong>Módulo específico</strong> o para el <strong>Examen Final del curso</strong>.
+        </p>
+
+        <!-- TARJETA GENERADOR CON IA (GOOGLE GEMINI) -->
+        <div class="card border-0 shadow-sm mb-4" style="border-top: 4px solid #7d1d27 !important;">
+          <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h6 class="fw-bold mb-0">
+                  <i class="bi bi-magic text-danger me-2"></i>Generar Preguntas Automáticamente con IA
+                </h6>
+                <small class="text-muted">
+                  Lee automáticamente tus módulos (1.1, 1.1.1) o el resumen que pegues aquí, y te permite editarlas antes de guardar.
+                </small>
+              </div>
+              <span class="badge bg-light text-dark border">1 a 30 preguntas</span>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-7">
+                <label class="form-label small fw-semibold">¿Dónde colocar estas preguntas? *</label>
+                <select class="form-select form-select-sm"
+                        [ngModel]="iaModuloDestinoId()"
+                        (ngModelChange)="iaModuloDestinoId.set($event ? +$event : null)">
+                  <option [ngValue]="null">Examen Final del Curso (Nota 0 - 20)</option>
+                  @for (m of modulosConPractica(); track m.moduloId) {
+                    <option [ngValue]="m.moduloId">Práctica: {{ m.titulo }}</option>
+                  }
+                </select>
+                @if (modulos().length > 0 && modulosConPractica().length === 0) {
+                  <small class="text-muted d-block mt-1">
+                    Ningún módulo tiene práctica activada aún (solo se muestran módulos con práctica activa).
+                  </small>
+                }
+              </div>
+
+              <div class="col-md-5">
+                <label class="form-label small fw-semibold">¿Cuántas preguntas generar? *</label>
+                <div class="d-flex gap-2">
+                  <select class="form-select form-select-sm"
+                          [ngModel]="iaCantidad()"
+                          (ngModelChange)="iaCantidad.set(+$event)">
+                    <option [ngValue]="5">5 preguntas (Rápida / Módulo)</option>
+                    <option [ngValue]="10">10 preguntas</option>
+                    <option [ngValue]="15">15 preguntas</option>
+                    <option [ngValue]="20">20 preguntas</option>
+                    <option [ngValue]="25">25 preguntas (Examen Final)</option>
+                  </select>
+                  <input type="number" class="form-control form-control-sm" style="width: 75px;"
+                         min="1" max="30"
+                         [ngModel]="iaCantidad()"
+                         (ngModelChange)="iaCantidad.set(+$event)">
+                </div>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label small fw-semibold">
+                  Cuadro de texto / resumen base (Opcional — si lo dejas vacío, la IA leerá los módulos escritos en el curso)
+                </label>
+                <textarea class="form-control form-control-sm" rows="3" [(ngModel)]="iaTextoResumen"
+                          placeholder="Pega aquí el resumen o temario si deseas que la IA genere las preguntas a partir de este texto..."></textarea>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-end">
+              <button type="button" class="btn btn-sm btn-shohin-wine rounded-pill px-4 fw-semibold"
+                      [disabled]="generandoConIa()"
+                      (click)="generarPreguntasConIa()">
+                @if (generandoConIa()) {
+                  <span class="spinner-border spinner-border-sm me-2"></span> Generando preguntas...
+                } @else {
+                  <i class="bi bi-magic me-1"></i> Generar {{ iaCantidad() }} Preguntas
+                }
+              </button>
+            </div>
+
+            <!-- BANDEJA DE BORRADORES EDITABLES GENERADOS POR IA -->
+            @if (borradoresIa().length > 0) {
+              <hr class="my-4">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                  <h6 class="fw-bold mb-0 text-success">
+                    <i class="bi bi-check2-circle me-1"></i>
+                    {{ borradoresIa().length }} Borradores listos para revisar ({{ iaDestinoDescripcion() }})
+                  </h6>
+                  <small class="text-muted">Puedes modificar cualquier texto o alternativa antes de guardarlas.</small>
+                </div>
+                <button type="button" class="btn btn-sm btn-success rounded-pill px-4 fw-semibold"
+                        [disabled]="guardandoLoteIa()"
+                        (click)="guardarBorradoresIaEnBanco()">
+                  @if (guardandoLoteIa()) {
+                    <span class="spinner-border spinner-border-sm me-1"></span> Guardando...
+                  } @else {
+                    <i class="bi bi-cloud-check me-1"></i> Guardar {{ borradoresIa().length }} en el Banco
+                  }
+                </button>
+              </div>
+
+              <div class="vstack gap-3">
+                @for (b of borradoresIa(); track $index; let bIdx = $index) {
+                  <div class="border rounded-3 p-3 bg-light">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <span class="badge bg-dark">Pregunta {{ bIdx + 1 }}</span>
+                      <button type="button" class="btn btn-sm btn-outline-danger py-0"
+                              (click)="quitarBorradorIa(bIdx)">
+                        <i class="bi bi-trash"></i> Quitar
+                      </button>
+                    </div>
+
+                    <div class="mb-2">
+                      <input type="text" class="form-control form-control-sm fw-semibold" [(ngModel)]="b.enunciado">
+                    </div>
+
+                    <div class="row g-2 mb-2">
+                      <div class="col-md-6">
+                        <div class="input-group input-group-sm">
+                          <span class="input-group-text">A</span>
+                          <input type="text" class="form-control" [(ngModel)]="b.opcionA">
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="input-group input-group-sm">
+                          <span class="input-group-text">B</span>
+                          <input type="text" class="form-control" [(ngModel)]="b.opcionB">
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="input-group input-group-sm">
+                          <span class="input-group-text">C</span>
+                          <input type="text" class="form-control" [(ngModel)]="b.opcionC">
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="input-group input-group-sm">
+                          <span class="input-group-text">D</span>
+                          <input type="text" class="form-control" [(ngModel)]="b.opcionD">
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="row g-2">
+                      <div class="col-md-3">
+                        <select class="form-select form-select-sm" [(ngModel)]="b.respuestaCorrecta">
+                          <option value="A">Correcta: A</option>
+                          <option value="B">Correcta: B</option>
+                          <option value="C">Correcta: C</option>
+                          <option value="D">Correcta: D</option>
+                        </select>
+                      </div>
+                      <div class="col-md-9">
+                        <input type="text" class="form-control form-control-sm" [(ngModel)]="b.justificacion"
+                               placeholder="Justificación técnica">
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- REGISTRO MANUAL INDIVIDUAL -->
+        <div class="card border shadow-sm">
+          <div class="card-body p-4">
+            <h6 class="fw-bold mb-3">Registrar Nueva Pregunta Final</h6>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Enunciado de la Pregunta *</label>
+              <input type="text" class="form-control form-control-sm" [(ngModel)]="nuevaPreg.enunciado"
+                     placeholder="Ej: ¿Cuál es el protocolo obligatorio al finalizar la inspección?">
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-md-6">
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="nuevaPreg.opcionA" placeholder="Opción A *">
+              </div>
+              <div class="col-md-6">
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="nuevaPreg.opcionB" placeholder="Opción B *">
+              </div>
+              <div class="col-md-6">
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="nuevaPreg.opcionC" placeholder="Opción C *">
+              </div>
+              <div class="col-md-6">
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="nuevaPreg.opcionD" placeholder="Opción D *">
+              </div>
+            </div>
+            <div class="row g-2 align-items-center">
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-0">Respuesta Correcta:</label>
+                <select class="form-select form-select-sm" [(ngModel)]="nuevaPreg.respuestaCorrecta">
+                  <option value="A">Opción A</option>
+                  <option value="B">Opción B</option>
+                  <option value="C">Opción C</option>
+                  <option value="D">Opción D</option>
+                </select>
+              </div>
+              <div class="col-md-8 text-end mt-3">
+                <button type="button" class="btn btn-sm btn-shohin-dark rounded-pill px-4"
+                        (click)="guardarPregunta(false)">
+                  <i class="bi bi-plus-circle me-1"></i> Guardar Pregunta en el Examen Final
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================= -->
+<!-- MODAL ESTUDIO DE IMAGEN: RECORTAR, ROTAR, AGRANDAR / DISMINUIR -->
+<!-- ========================================================= -->
+@if (estudioImagenAbierto()) {
+  <div class="img-studio-backdrop" (click)="cerrarEstudioImagen()">
+    <div class="img-studio-dialog" (click)="$event.stopPropagation()">
+
+      <!-- Cabecera -->
+      <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center bg-light">
+        <div>
+          <h6 class="fw-bold mb-0" style="color: #101828;">
+            <i class="bi bi-crop me-2 text-danger"></i>Editor de Imagen — Recortar y Ajustar Tamaño
+          </h6>
+          <small class="text-secondary">
+            Arrastre los bordes o esquinas para recortar la zona deseada y elija el tamaño que tendrá en el curso.
+          </small>
+        </div>
+        <button type="button" class="btn btn-sm btn-light border"
+                [disabled]="procesandoEstudioImg()"
+                (click)="cerrarEstudioImagen()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <!-- Cuerpo interactivo -->
+      <div class="img-studio-body">
+
+        <!-- Controles superiores de proporción y rotación -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div class="d-flex flex-wrap align-items-center gap-1">
+            <span class="small fw-semibold text-secondary me-1">Proporción de recorte:</span>
+            <button type="button" class="btn btn-sm btn-outline-dark" (click)="aplicarProporcionRecorte(null)">
+              <i class="bi bi-arrows-fullscreen me-1"></i>Imagen completa
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="aplicarProporcionRecorte(16 / 9)">
+              16:9
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="aplicarProporcionRecorte(4 / 3)">
+              4:3
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="aplicarProporcionRecorte(1)">
+              1:1 Cuadrado
+            </button>
+          </div>
+
+          <div class="d-flex align-items-center gap-2">
+            <div class="btn-group btn-group-sm">
+              <button type="button" class="btn btn-outline-secondary" title="Girar 90° a la izquierda"
+                      (click)="rotarImagenEstudio(-90)">
+                <i class="bi bi-arrow-counterclockwise"></i> 90°
+              </button>
+              <button type="button" class="btn btn-outline-secondary" title="Girar 90° a la derecha"
+                      (click)="rotarImagenEstudio(90)">
+                <i class="bi bi-arrow-clockwise"></i> 90°
+              </button>
+            </div>
+            <span class="badge bg-dark">
+              {{ resolucionRecorte().w }} × {{ resolucionRecorte().h }} px
+            </span>
+          </div>
+        </div>
+
+        <!-- Lienzo oscuro con caja de recorte interactiva -->
+        <div class="crop-workspace"
+             (pointermove)="moverArrastreCrop($event)"
+             (pointerup)="finalizarArrastreCrop($event)"
+             (pointercancel)="finalizarArrastreCrop($event)">
+          @if (imgFuenteEstudio()) {
+            <div #cropStage class="crop-stage">
+              <img [src]="imgFuenteEstudio()" alt="Vista previa para recortar">
+
+              <div class="crop-selection-box"
+                   [style.left.%]="cropBox().x"
+                   [style.top.%]="cropBox().y"
+                   [style.width.%]="cropBox().w"
+                   [style.height.%]="cropBox().h"
+                   (pointerdown)="iniciarArrastreCrop('MOVE', $event)">
+                <div class="crop-grid-h"></div>
+                <div class="crop-grid-v"></div>
+
+                <!-- 8 manejadores de recorte -->
+                <span class="crop-handle nw" (pointerdown)="iniciarArrastreCrop('NW', $event)"></span>
+                <span class="crop-handle n"  (pointerdown)="iniciarArrastreCrop('N', $event)"></span>
+                <span class="crop-handle ne" (pointerdown)="iniciarArrastreCrop('NE', $event)"></span>
+                <span class="crop-handle e"  (pointerdown)="iniciarArrastreCrop('E', $event)"></span>
+                <span class="crop-handle se" (pointerdown)="iniciarArrastreCrop('SE', $event)"></span>
+                <span class="crop-handle s"  (pointerdown)="iniciarArrastreCrop('S', $event)"></span>
+                <span class="crop-handle sw" (pointerdown)="iniciarArrastreCrop('SW', $event)"></span>
+                <span class="crop-handle w"  (pointerdown)="iniciarArrastreCrop('W', $event)"></span>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Controles inferiores: Agrandar / Disminuir tamaño en pantalla y Alineación -->
+        @if (destinoEstudioImg() !== 'DESTACADA') {
+          <div class="bg-light border rounded-3 p-3 mt-3">
+            <div class="row g-3 align-items-center">
+              <div class="col-md-8">
+                <label class="form-label small fw-bold mb-1">
+                  Tamaño en la pantalla del curso (Disminuir / Agrandar):
+                  <span class="badge bg-danger ms-1">{{ anchoVisualizacionImg() }}% del ancho</span>
+                </label>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <button type="button" class="btn btn-sm btn-white bg-white border"
+                          (click)="ajustarZoomVisualizacionEstudio(-10)">
+                    <i class="bi bi-zoom-out"></i> Disminuir
+                  </button>
+
+                  <input type="range" class="form-range flex-grow-1" style="min-width: 130px; max-width: 240px;"
+                         min="15" max="100" step="5"
+                         [ngModel]="anchoVisualizacionImg()"
+                         (ngModelChange)="anchoVisualizacionImg.set($event)">
+
+                  <button type="button" class="btn btn-sm btn-white bg-white border"
+                          (click)="ajustarZoomVisualizacionEstudio(10)">
+                    <i class="bi bi-zoom-in"></i> Agrandar
+                  </button>
+
+                  <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-secondary" (click)="anchoVisualizacionImg.set(30)">Pequeña (30%)</button>
+                    <button type="button" class="btn btn-outline-secondary" (click)="anchoVisualizacionImg.set(55)">Mediana (55%)</button>
+                    <button type="button" class="btn btn-outline-secondary" (click)="anchoVisualizacionImg.set(80)">Grande (80%)</button>
+                    <button type="button" class="btn btn-outline-secondary" (click)="anchoVisualizacionImg.set(100)">Total (100%)</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label small fw-bold mb-1 d-block">Posición en el contenido:</label>
+                <div class="btn-group btn-group-sm w-100">
+                  <button type="button" class="btn"
+                          [ngClass]="alineacionImg() === 'left' ? 'btn-dark' : 'btn-outline-secondary'"
+                          (click)="alineacionImg.set('left')">
+                    <i class="bi bi-text-left me-1"></i>Izquierda
+                  </button>
+                  <button type="button" class="btn"
+                          [ngClass]="alineacionImg() === 'center' ? 'btn-dark' : 'btn-outline-secondary'"
+                          (click)="alineacionImg.set('center')">
+                    <i class="bi bi-text-center me-1"></i>Centro
+                  </button>
+                  <button type="button" class="btn"
+                          [ngClass]="alineacionImg() === 'right' ? 'btn-dark' : 'btn-outline-secondary'"
+                          (click)="alineacionImg.set('right')">
+                    <i class="bi bi-text-right me-1"></i>Derecha
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Pie de acciones -->
+      <div class="px-4 py-3 border-top bg-light d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary px-3"
+                [disabled]="procesandoEstudioImg()"
+                (click)="cerrarEstudioImagen()">
+          Cancelar
+        </button>
+        <button type="button" class="btn btn-sm btn-shohin-wine px-4 fw-semibold"
+                [disabled]="procesandoEstudioImg()"
+                (click)="aplicarRecorteYSubir()">
+          @if (procesandoEstudioImg()) {
+            <span class="spinner-border spinner-border-sm me-1"></span> Procesando y subiendo...
+          } @else {
+            <i class="bi bi-check2-circle me-1"></i> Aplicar Recorte e Insertar Imagen
+          }
+        </button>
+      </div>
+
+    </div>
+  </div>
+}
