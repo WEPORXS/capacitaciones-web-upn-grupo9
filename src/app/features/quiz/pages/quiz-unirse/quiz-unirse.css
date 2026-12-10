@@ -1,0 +1,254 @@
+.join-shell {
+  min-height: 100dvh;
+  background: #fafafa;
+  display: flex;
+  flex-direction: column;
+}
+
+.join-header {
+  height: 56px;
+  padding: 0 1rem;
+  background: #ffffff;
+  border-bottom: 1px solid #eef2f6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.join-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: #0f172a;
+}
+
+.join-mute-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.join-score-pill {
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+}
+
+.join-main {
+  flex: 1;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 2rem;
+}
+
+.join-card {
+  background: #ffffff;
+  border: 1px solid #eef2f6;
+  border-radius: 18px;
+  padding: 1.75rem 1.35rem;
+  margin-top: 1.5rem;
+}
+
+.join-title {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 0.25rem;
+}
+
+.join-sub {
+  font-size: 0.86rem;
+  color: #64748b;
+  margin-bottom: 1.35rem;
+}
+
+.join-pin-input {
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  padding: 0.65rem;
+}
+
+.join-submit-btn {
+  width: 100%;
+  min-height: 48px;
+  border: none;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.join-submit-btn:disabled {
+  opacity: 0.55;
+}
+
+.join-player-bar {
+  background: #ffffff;
+  border: 1px solid #eef2f6;
+  border-radius: 14px;
+  padding: 0.65rem 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.join-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.join-avatar.xl {
+  width: 70px;
+  height: 70px;
+  font-size: 1.35rem;
+}
+
+.join-state-card {
+  background: #ffffff;
+  border: 1px solid #eef2f6;
+  border-radius: 18px;
+  padding: 2rem 1.25rem;
+  text-align: center;
+}
+
+.join-q-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.85rem;
+}
+
+.join-timer-badge {
+  background: #0f172a;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 1rem;
+  padding: 0.25rem 0.85rem;
+  border-radius: 999px;
+}
+
+.join-timer-badge.urgent {
+  background: #be123c;
+}
+
+.join-q-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 1rem;
+}
+
+.join-q-img {
+  max-height: 180px;
+  max-width: 100%;
+  border-radius: 12px;
+}
+
+/* Botones táctiles grandes (>= 62px) con color + forma + letra */
+.join-options-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.join-opt-btn {
+  width: 100%;
+  min-height: 64px;
+  border: none;
+  border-radius: 14px;
+  padding: 0.9rem 1.1rem;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: left;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.join-opt-btn:active {
+  transform: scale(0.98);
+}
+
+.join-opt-btn.opt-a { background: #dc2626; }
+.join-opt-btn.opt-b { background: #2563eb; }
+.join-opt-btn.opt-c { background: #d97706; }
+.join-opt-btn.opt-d { background: #16a34a; }
+
+.join-opt-shape {
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.join-opt-letter {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.join-res-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  font-size: 1.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.75rem;
+}
+
+.join-res-icon.ok {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.join-res-icon.fail {
+  background: #ffe4e6;
+  color: #be123c;
+}
+
+.join-trophy {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 1.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.75rem;
+}

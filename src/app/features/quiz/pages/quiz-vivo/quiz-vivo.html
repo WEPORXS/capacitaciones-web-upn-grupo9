@@ -1,0 +1,639 @@
+<div class="quiz-workspace">
+  <div class="quiz-container">
+
+    <!-- ========================================================= -->
+    <!-- VISTA PARA ALUMNO: INGRESO RÁPIDO CON PIN                 -->
+    <!-- ========================================================= -->
+    @if (!esGestor()) {
+      <div class="quiz-join-promo-card">
+        <div class="quiz-promo-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+        </div>
+        <h2 class="quiz-title">Quiz en Vivo</h2>
+        <p class="quiz-subtitle mb-4">
+          Ingresa el PIN de 6 dígitos proyectado por tu instructor o escanea el código QR con tu celular.
+        </p>
+        <div class="d-flex flex-wrap justify-content-center gap-2" style="max-width: 420px; margin: 0 auto;">
+          <input type="text"
+                 class="form-control text-center fw-bold"
+                 style="max-width: 210px; letter-spacing: 0.2em; font-size: 1.15rem;"
+                 maxlength="6"
+                 [(ngModel)]="pinRapidoAlumno"
+                 (keydown.enter)="irAUnirseConPin()"
+                 placeholder="PIN (ej. 482910)">
+          <button type="button" class="btn-quiz-dark" (click)="irAUnirseConPin()">
+            Entrar a la Sala →
+          </button>
+        </div>
+      </div>
+    } @else {
+
+      <!-- ========================================================= -->
+      <!-- MODO PROYECTOR EN VIVO (LOBBY -> PREGUNTA -> PODIO)       -->
+      <!-- ========================================================= -->
+      @if (sesionActiva(); as sala) {
+        <div class="quiz-live-stage">
+          <div class="quiz-live-topbar">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span class="quiz-live-badge" [class.online]="wsConectado()">
+                <span class="dot"></span>
+                {{ wsConectado() ? 'En vivo' : 'Conectando...' }}
+              </span>
+              <span class="fw-bold" style="color: #0f172a;">{{ sala.capacitacionCodigo }} · {{ sala.capacitacionTitulo }}</span>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+              <button type="button"
+                      class="btn-quiz-ghost"
+                      [attr.aria-label]="audio.silenciado() ? 'Activar música y sonidos' : 'Silenciar sonidos'"
+                      (click)="audio.alternarSilencio()">
+                <i class="bi" [ngClass]="audio.silenciado() ? 'bi-volume-mute-fill' : 'bi-volume-up-fill'"></i>
+                <span>{{ audio.silenciado() ? 'Silenciado' : 'Sonido' }}</span>
+              </button>
+              <button type="button" class="btn-quiz-ghost danger" (click)="cerrarSalaYVerReporte()">
+                Finalizar sala
+              </button>
+            </div>
+          </div>
+
+          <!-- ESTADO 1: LOBBY (PIN + QR + PARTICIPANTES EN TIEMPO REAL) -->
+          @if (sala.estado === 'LOBBY') {
+            <div class="quiz-lobby-grid">
+              <div class="quiz-lobby-pin-card">
+                <div class="quiz-kicker">ESCANEEN EL QR O INGRESEN EL PIN</div>
+                <div class="quiz-pin-giant">{{ sala.pin }}</div>
+
+                @if (qrDataUrl()) {
+                  <div class="quiz-qr-frame">
+                    <img [src]="qrDataUrl()" alt="Código QR para unirse al Quiz">
+                  </div>
+                }
+
+                <div class="quiz-url-box">
+                  <span class="text-truncate small">{{ urlAccesoPublico() }}</span>
+                  <button type="button" class="btn-quiz-ghost btn-xs" (click)="copiarEnlaceSala()">
+                    {{ copiadoOk() ? 'Copiado' : 'Copiar link' }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="quiz-lobby-players-card">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                  <div>
+                    <h4 class="fw-bold mb-0" style="color: #0f172a;">
+                      Participantes conectados ({{ sala.participantes.length }})
+                    </h4>
+                    <small class="text-muted">Cada asistente recibe un personaje aleatorio al ingresar.</small>
+                  </div>
+
+                  <button type="button"
+                          class="btn-quiz-brand"
+                          [disabled]="procesandoAccionVivo()"
+                          (click)="avanzarSiguientePregunta()">
+                    <i class="bi bi-play-fill"></i>
+                    Comenzar Pregunta 1 ({{ sala.totalPreguntas }} preg.)
+                  </button>
+                </div>
+
+                @if (sala.participantes.length === 0) {
+                  <div class="quiz-lobby-empty">
+                    Esperando a que los asistentes escaneen el QR o ingresen el PIN <strong>{{ sala.pin }}</strong>...
+                  </div>
+                } @else {
+                  <div class="quiz-players-wall">
+                    @for (p of sala.participantes; track p.participanteId) {
+                      @let av = obtenerAvatar(p.avatarId);
+                      <div class="quiz-player-chip">
+                        <span class="quiz-avatar-badge" [style.background]="av.bg" [style.color]="av.color">
+                          {{ av.sigla }}
+                        </span>
+                        <div class="min-w-0">
+                          <div class="fw-semibold text-truncate" style="font-size: 0.85rem; color: #0f172a;">
+                            {{ p.nombreCompleto }}
+                          </div>
+                          <div style="font-size: 0.7rem; color: #64748b;">{{ av.nombre }}</div>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- ESTADO 2 Y 3: PREGUNTA ACTIVA (10s) Y RESULTADO -->
+          @if ((sala.estado === 'PREGUNTA_ACTIVA' || sala.estado === 'RESULTADO_PREGUNTA') && sala.preguntaActual; as preg) {
+            <div class="quiz-question-stage">
+              <div class="quiz-question-meta">
+                <span class="quiz-pill-dark">Pregunta {{ preg.numero }} de {{ sala.totalPreguntas }}</span>
+
+                @if (sala.estado === 'PREGUNTA_ACTIVA') {
+                  <div class="quiz-timer-circle" [class.urgent]="segundosRestantesVisual() <= 3" aria-live="polite">
+                    {{ segundosRestantesVisual() }}s
+                  </div>
+                } @else {
+                  <span class="quiz-pill-ok">Tiempo terminado · Respuesta correcta: {{ preg.respuestaCorrecta }}</span>
+                }
+
+                <span class="quiz-pill-soft">
+                  {{ sala.totalRespuestasPreguntaActual }} / {{ sala.participantes.length }} respuestas
+                </span>
+              </div>
+
+              <h2 class="quiz-question-text">{{ preg.enunciado }}</h2>
+
+              @if (preg.imagenUrl) {
+                <div class="quiz-question-img-wrap">
+                  <img [src]="preg.imagenUrl" alt="Imagen de la pregunta">
+                </div>
+              }
+
+              <div class="quiz-options-grid" [class.two-cols]="preg.cantidadOpciones === 2">
+                @for (opt of obtenerOpcionesActivas(); track opt.letra) {
+                  <div class="quiz-opt-card"
+                       [class.opt-a]="opt.letra === 'A'"
+                       [class.opt-b]="opt.letra === 'B'"
+                       [class.opt-c]="opt.letra === 'C'"
+                       [class.opt-d]="opt.letra === 'D'"
+                       [class.is-correct]="sala.estado === 'RESULTADO_PREGUNTA' && preg.respuestaCorrecta === opt.letra"
+                       [class.is-dimmed]="sala.estado === 'RESULTADO_PREGUNTA' && preg.respuestaCorrecta !== opt.letra">
+                    <div class="quiz-opt-head">
+                      <span class="quiz-opt-shape" aria-hidden="true">
+                        @if (opt.letra === 'A') { ▲ }
+                        @else if (opt.letra === 'B') { ◆ }
+                        @else if (opt.letra === 'C') { ● }
+                        @else { ■ }
+                      </span>
+                      <span class="quiz-opt-letter">{{ opt.letra }}</span>
+                      <span class="quiz-opt-label">{{ opt.texto }}</span>
+                    </div>
+
+                    @if (sala.estado === 'RESULTADO_PREGUNTA') {
+                      <div class="quiz-opt-bar-wrap">
+                        <div class="quiz-opt-bar-fill" [style.width.%]="porcentajeBarraVotos(opt.votos)"></div>
+                        <span class="quiz-opt-votes">{{ opt.votos }} votos ({{ porcentajeBarraVotos(opt.votos) }}%)</span>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+
+              <!-- Ranking parcial + controles del creador -->
+              <div class="quiz-stage-footer">
+                @if (sala.estado === 'PREGUNTA_ACTIVA') {
+                  <button type="button" class="btn-quiz-ghost" (click)="revelarResultadoAhora()">
+                    Cerrar tiempo y ver resultado
+                  </button>
+                } @else {
+                  <div class="quiz-mini-ranking">
+                    @for (top of sala.participantes.slice(0, 5); track top.participanteId) {
+                      @let av = obtenerAvatar(top.avatarId);
+                      <span class="quiz-mini-rank-pill">
+                        <strong>#{{ top.posicion }}</strong>
+                        <span class="quiz-avatar-dot" [style.background]="av.bg" [style.color]="av.color">{{ av.sigla }}</span>
+                        {{ top.nombreCompleto }} · <strong>{{ top.puntajeTotal }} pts</strong>
+                      </span>
+                    }
+                  </div>
+
+                  <button type="button"
+                          class="btn-quiz-dark"
+                          [disabled]="procesandoAccionVivo()"
+                          (click)="avanzarSiguientePregunta()">
+                    {{ preg.numero < sala.totalPreguntas ? 'Siguiente Pregunta →' : 'Ver Podio Final' }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- ESTADO 4: PODIO FINAL CON TROFEO Y PERSONAJES -->
+          @if (sala.estado === 'PODIO_FINAL' || sala.estado === 'FINALIZADA') {
+            <div class="quiz-podium-stage">
+              <div class="quiz-trophy-badge">
+                <i class="bi bi-trophy-fill"></i>
+              </div>
+              <h2 class="fw-bold mb-1" style="color: #0f172a;">¡Podio Final!</h2>
+              <p class="text-muted mb-4">{{ sala.capacitacionTitulo }} · {{ sala.participantes.length }} participantes</p>
+
+              @let pod = podioTop3();
+              <div class="quiz-podium-bars">
+                <!-- 2do lugar -->
+                @if (pod.segundo; as p2) {
+                  @let av2 = obtenerAvatar(p2.avatarId);
+                  <div class="podium-col second">
+                    <div class="podium-avatar" [style.background]="av2.bg" [style.color]="av2.color">{{ av2.sigla }}</div>
+                    <div class="podium-name">{{ p2.nombreCompleto }}</div>
+                    <div class="podium-pts">{{ p2.puntajeTotal }} pts</div>
+                    <div class="podium-step">2°</div>
+                  </div>
+                }
+
+                <!-- 1er lugar -->
+                @if (pod.primero; as p1) {
+                  @let av1 = obtenerAvatar(p1.avatarId);
+                  <div class="podium-col first">
+                    <div class="podium-crown"><i class="bi bi-award-fill"></i></div>
+                    <div class="podium-avatar lg" [style.background]="av1.bg" [style.color]="av1.color">{{ av1.sigla }}</div>
+                    <div class="podium-name">{{ p1.nombreCompleto }}</div>
+                    <div class="podium-pts">{{ p1.puntajeTotal }} pts</div>
+                    <div class="podium-step">1°</div>
+                  </div>
+                }
+
+                <!-- 3er lugar -->
+                @if (pod.tercero; as p3) {
+                  @let av3 = obtenerAvatar(p3.avatarId);
+                  <div class="podium-col third">
+                    <div class="podium-avatar" [style.background]="av3.bg" [style.color]="av3.color">{{ av3.sigla }}</div>
+                    <div class="podium-name">{{ p3.nombreCompleto }}</div>
+                    <div class="podium-pts">{{ p3.puntajeTotal }} pts</div>
+                    <div class="podium-step">3°</div>
+                  </div>
+                }
+              </div>
+
+              <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+                <button type="button" class="btn-quiz-dark" (click)="cerrarSalaYVerReporte()">
+                  <i class="bi bi-bar-chart-line me-1"></i> Ver Analítica y Descargar Excel (.csv)
+                </button>
+                <button type="button" class="btn-quiz-ghost" (click)="salirDeProyector()">
+                  Volver al Banco de Preguntas
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+
+        <!-- ========================================================= -->
+        <!-- CABECERA MINIMALISTA DEL GESTOR DE QUIZ EN VIVO           -->
+        <!-- ========================================================= -->
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+          <div>
+            <h2 class="quiz-title">Quiz en Vivo</h2>
+            <p class="quiz-subtitle">
+              Crea preguntas rápidas para tus charlas, proyecta el PIN y QR en tiempo real y descarga el reporte de aciertos.
+            </p>
+
+            <div class="quiz-tabs mt-3">
+              <button type="button"
+                      class="quiz-tab-btn"
+                      [class.active]="pestanaActiva() === 'PREGUNTAS'"
+                      (click)="pestanaActiva.set('PREGUNTAS')">
+                Preguntas y Sala en Vivo
+              </button>
+              <button type="button"
+                      class="quiz-tab-btn"
+                      [class.active]="pestanaActiva() === 'REPORTES'"
+                      (click)="pestanaActiva.set('REPORTES'); cargarHistorialSesiones()">
+                Reportes por Sesión
+                <span class="quiz-tab-count">{{ sesionesHistorial().length }}</span>
+              </button>
+            </div>
+          </div>
+
+          @if (pestanaActiva() === 'PREGUNTAS') {
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn-quiz-ghost" (click)="abrirNuevaPregunta()" [disabled]="!capacitacionSeleccionadaId()">
+                + Nueva Pregunta
+              </button>
+              <button type="button"
+                      class="btn-quiz-brand"
+                      [disabled]="!capacitacionSeleccionadaId() || preguntas().length === 0 || procesandoAccionVivo()"
+                      (click)="iniciarSalaEnVivo()">
+                <i class="bi bi-broadcast"></i>
+                {{ procesandoAccionVivo() ? 'Creando sala...' : 'Iniciar Quiz en Vivo' }}
+              </button>
+            </div>
+          }
+        </div>
+
+        @if (mensajeExito()) {
+          <div class="alert alert-success alert-dismissible fade show py-2 px-3 small border-0 shadow-sm rounded-3 mb-3">
+            {{ mensajeExito() }}
+            <button type="button" class="btn-close py-2" (click)="mensajeExito.set('')"></button>
+          </div>
+        }
+        @if (mensajeError()) {
+          <div class="alert alert-danger alert-dismissible fade show py-2 px-3 small border-0 shadow-sm rounded-3 mb-3">
+            {{ mensajeError() }}
+            <button type="button" class="btn-close py-2" (click)="mensajeError.set('')"></button>
+          </div>
+        }
+
+        <!-- PESTAÑA 1: SELECTOR DE CHARLA + CRUD DE PREGUNTAS -->
+        @if (pestanaActiva() === 'PREGUNTAS') {
+          <div class="quiz-filter-bar mb-4">
+            <label class="small fw-semibold text-secondary mb-0">Charla / Capacitación:</label>
+            <select class="quiz-select"
+                    [ngModel]="capacitacionSeleccionadaId()"
+                    (ngModelChange)="seleccionarCapacitacion($event)">
+              @for (c of capacitaciones(); track c.capacitacionId) {
+                <option [ngValue]="c.capacitacionId">{{ c.codigo }} — {{ c.titulo }}</option>
+              }
+            </select>
+            <span class="ms-auto small text-muted">{{ preguntas().length }} pregunta(s) listas</span>
+          </div>
+
+          <!-- FORMULARIO CREAR / EDITAR PREGUNTA -->
+          @if (mostrarFormPregunta()) {
+            <div class="quiz-card p-4 mb-4">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">{{ editandoPreguntaId() ? 'Editar Pregunta' : 'Nueva Pregunta del Quiz' }}</h6>
+                <button type="button" class="btn btn-sm btn-light border" (click)="mostrarFormPregunta.set(false)">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-12">
+                  <label class="form-label small">Enunciado de la pregunta *</label>
+                  <textarea class="form-control" rows="2" [(ngModel)]="formPregunta.enunciado"
+                            placeholder="Ej: ¿Cuál es el primer paso ante una alerta operativa en almacén?"></textarea>
+                </div>
+
+                <div class="col-md-5">
+                  <label class="form-label small">Tipo de alternativas</label>
+                  <div class="d-flex gap-2">
+                    <button type="button"
+                            class="quiz-choice-pill"
+                            [class.active]="formPregunta.cantidadOpciones === 2"
+                            (click)="cambiarCantidadOpciones(2)">
+                      2 opciones (A / B)
+                    </button>
+                    <button type="button"
+                            class="quiz-choice-pill"
+                            [class.active]="formPregunta.cantidadOpciones === 4"
+                            (click)="cambiarCantidadOpciones(4)">
+                      4 opciones (A / B / C / D)
+                    </button>
+                  </div>
+                </div>
+
+                <div class="col-md-3">
+                  <label class="form-label small">Tiempo (segundos)</label>
+                  <input type="number" class="form-control" min="5" max="60" [(ngModel)]="formPregunta.tiempoSegundos">
+                </div>
+
+                <div class="col-md-4">
+                  <label class="form-label small">Imagen opcional</label>
+                  <div class="d-flex gap-2">
+                    <input type="text" class="form-control form-control-sm" [(ngModel)]="formPregunta.imagenUrl"
+                           placeholder="URL o subir archivo">
+                    <label class="btn-quiz-ghost btn-xs mb-0 flex-shrink-0">
+                      {{ subiendoImagen() ? '...' : 'Subir' }}
+                      <input type="file" accept="image/*" hidden (change)="alSubirImagenPregunta($event)">
+                    </label>
+                  </div>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label small">Opción A (▲) *</label>
+                  <input type="text" class="form-control" [(ngModel)]="formPregunta.opcionA" placeholder="Alternativa A">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small">Opción B (◆) *</label>
+                  <input type="text" class="form-control" [(ngModel)]="formPregunta.opcionB" placeholder="Alternativa B">
+                </div>
+
+                @if (formPregunta.cantidadOpciones === 4) {
+                  <div class="col-md-6">
+                    <label class="form-label small">Opción C (●) *</label>
+                    <input type="text" class="form-control" [(ngModel)]="formPregunta.opcionC" placeholder="Alternativa C">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small">Opción D (■) *</label>
+                    <input type="text" class="form-control" [(ngModel)]="formPregunta.opcionD" placeholder="Alternativa D">
+                  </div>
+                }
+
+                <div class="col-12">
+                  <label class="form-label small">Marque la respuesta correcta *</label>
+                  <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="quiz-choice-pill"
+                            [class.active]="formPregunta.respuestaCorrecta === 'A'"
+                            (click)="formPregunta.respuestaCorrecta = 'A'">A es correcta</button>
+                    <button type="button" class="quiz-choice-pill"
+                            [class.active]="formPregunta.respuestaCorrecta === 'B'"
+                            (click)="formPregunta.respuestaCorrecta = 'B'">B es correcta</button>
+                    @if (formPregunta.cantidadOpciones === 4) {
+                      <button type="button" class="quiz-choice-pill"
+                              [class.active]="formPregunta.respuestaCorrecta === 'C'"
+                              (click)="formPregunta.respuestaCorrecta = 'C'">C es correcta</button>
+                      <button type="button" class="quiz-choice-pill"
+                              [class.active]="formPregunta.respuestaCorrecta === 'D'"
+                              (click)="formPregunta.respuestaCorrecta = 'D'">D es correcta</button>
+                    }
+                  </div>
+                </div>
+              </div>
+
+              <div class="d-flex justify-content-end gap-2 mt-4">
+                <button type="button" class="btn-quiz-ghost" (click)="mostrarFormPregunta.set(false)">Cancelar</button>
+                <button type="button" class="btn-quiz-dark" [disabled]="guardandoPregunta()" (click)="guardarPregunta()">
+                  {{ guardandoPregunta() ? 'Guardando...' : 'Guardar Pregunta' }}
+                </button>
+              </div>
+            </div>
+          }
+
+          <!-- LISTADO DE PREGUNTAS DEL QUIZ -->
+          @if (cargandoPreguntas()) {
+            <div class="quiz-card p-5 text-center text-muted">Cargando preguntas...</div>
+          } @else if (preguntas().length === 0) {
+            <div class="quiz-card p-5 text-center">
+              <div class="fw-bold mb-1" style="color: #0f172a;">Esta charla aún no tiene preguntas de Quiz en Vivo</div>
+              <p class="text-muted small mb-3">Agrega preguntas de 2 o 4 opciones (con o sin imagen) y proyecta el QR al cerrar tu charla.</p>
+              <button type="button" class="btn-quiz-dark" (click)="abrirNuevaPregunta()">+ Crear primera pregunta</button>
+            </div>
+          } @else {
+            <div class="vstack gap-3">
+              @for (p of preguntas(); track p.quizPreguntaId; let idx = $index) {
+                <div class="quiz-card p-3 p-md-4">
+                  <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div class="d-flex gap-3 min-w-0 flex-grow-1">
+                      <span class="quiz-num-badge">{{ idx + 1 }}</span>
+                      <div class="min-w-0 flex-grow-1">
+                        <div class="fw-bold mb-2" style="color: #0f172a;">{{ p.enunciado }}</div>
+                        @if (p.imagenUrl) {
+                          <img [src]="p.imagenUrl" alt="Imagen pregunta" class="quiz-thumb-img mb-2">
+                        }
+                        <div class="quiz-preview-opts">
+                          <span class="quiz-preview-chip" [class.correct]="p.respuestaCorrecta === 'A'">
+                            <strong>A.</strong> {{ p.opcionA }}
+                          </span>
+                          <span class="quiz-preview-chip" [class.correct]="p.respuestaCorrecta === 'B'">
+                            <strong>B.</strong> {{ p.opcionB }}
+                          </span>
+                          @if (p.cantidadOpciones === 4) {
+                            <span class="quiz-preview-chip" [class.correct]="p.respuestaCorrecta === 'C'">
+                              <strong>C.</strong> {{ p.opcionC }}
+                            </span>
+                            <span class="quiz-preview-chip" [class.correct]="p.respuestaCorrecta === 'D'">
+                              <strong>D.</strong> {{ p.opcionD }}
+                            </span>
+                          }
+                        </div>
+                        <div class="small text-muted mt-2">
+                          {{ p.cantidadOpciones }} alternativas · {{ p.tiempoSegundos || 10 }}s · Correcta: <strong>{{ p.respuestaCorrecta }}</strong>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="d-flex gap-1 flex-shrink-0">
+                      <button type="button" class="btn-quiz-icon" title="Editar" (click)="abrirEditarPregunta(p)">
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                      <button type="button" class="btn-quiz-icon danger" title="Eliminar" (click)="eliminarPregunta(p)">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        }
+
+        <!-- PESTAÑA 2: ANALÍTICA Y REPORTES POR SESIÓN -->
+        @if (pestanaActiva() === 'REPORTES') {
+          @if (reporteDetalle(); as rep) {
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <button type="button" class="btn-quiz-ghost" (click)="reporteDetalle.set(null)">
+                ← Volver al historial
+              </button>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn-quiz-ghost" (click)="imprimirReportePdf(rep)">
+                  <i class="bi bi-filetype-pdf text-danger me-1"></i> Imprimir / PDF
+                </button>
+                <button type="button" class="btn-quiz-dark" [disabled]="descargandoCsv()" (click)="descargarCsv(rep.sesionId)">
+                  <i class="bi bi-download me-1"></i>
+                  {{ descargandoCsv() ? 'Generando...' : 'Descargar Excel (.csv)' }}
+                </button>
+              </div>
+            </div>
+
+            <div class="quiz-kpi-grid mb-4">
+              <div class="quiz-kpi-card dark">
+                <div class="quiz-kpi-label">ACIERTO GLOBAL</div>
+                <div class="quiz-kpi-val">{{ rep.porcentajeAciertoGlobal }}%</div>
+                <div class="quiz-kpi-sub">PIN {{ rep.pin }} · {{ rep.capacitacionCodigo }}</div>
+              </div>
+              <div class="quiz-kpi-card">
+                <div class="quiz-kpi-label">PARTICIPANTES</div>
+                <div class="quiz-kpi-val">{{ rep.totalParticipantes }}</div>
+                <div class="quiz-kpi-sub">Asistentes registrados</div>
+              </div>
+              <div class="quiz-kpi-card">
+                <div class="quiz-kpi-label">PREGUNTAS</div>
+                <div class="quiz-kpi-val">{{ rep.totalPreguntas }}</div>
+                <div class="quiz-kpi-sub">{{ rep.capacitacionTitulo }}</div>
+              </div>
+            </div>
+
+            <div class="quiz-card p-4 mb-4">
+              <h6 class="fw-bold mb-3">Ranking de Participantes</h6>
+              <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Participante</th>
+                      <th>Puntaje</th>
+                      <th>Aciertos</th>
+                      <th>Tiempo prom.</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (r of rep.ranking; track r.participanteId) {
+                      @let av = obtenerAvatar(r.avatarId);
+                      <tr>
+                        <td class="fw-bold">{{ r.posicion }}°</td>
+                        <td>
+                          <div class="d-flex align-items-center gap-2">
+                            <span class="quiz-avatar-dot" [style.background]="av.bg" [style.color]="av.color">{{ av.sigla }}</span>
+                            <span class="fw-semibold">{{ r.nombreCompleto }}</span>
+                          </div>
+                        </td>
+                        <td class="fw-bold">{{ r.puntajeTotal }} pts</td>
+                        <td>{{ r.aciertos }} / {{ r.totalRespondidas }}</td>
+                        <td>{{ (r.tiempoPromedioMs / 1000) | number:'1.1-2' }} s</td>
+                      </tr>
+                    } @empty {
+                      <tr><td colspan="5" class="text-center text-muted py-4">Sin participantes registrados.</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="quiz-card p-4">
+              <h6 class="fw-bold mb-3">Aciertos por Pregunta</h6>
+              <div class="vstack gap-3">
+                @for (ep of rep.estadisticasPorPregunta; track ep.quizPreguntaId) {
+                  <div class="p-3 rounded-3 border bg-light">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                      <span class="fw-semibold">{{ ep.numero }}. {{ ep.enunciado }}</span>
+                      <span class="badge bg-dark rounded-pill">{{ ep.porcentajeAcierto }}% acierto</span>
+                    </div>
+                    <div class="small text-muted">
+                      Correcta: <strong>{{ ep.respuestaCorrecta }}</strong> ·
+                      Respuestas: {{ ep.totalRespuestas }} ({{ ep.totalAciertos }} aciertos)
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          } @else {
+            @if (cargandoReportes()) {
+              <div class="quiz-card p-5 text-center text-muted">Cargando historial de sesiones...</div>
+            } @else if (sesionesHistorial().length === 0) {
+              <div class="quiz-card p-5 text-center text-muted">
+                Aún no se han ejecutado sesiones de Quiz en Vivo.
+              </div>
+            } @else {
+              <div class="quiz-card overflow-hidden">
+                <div class="table-responsive">
+                  <table class="table table-hover mb-0">
+                    <thead>
+                      <tr>
+                        <th>PIN</th>
+                        <th>Capacitación</th>
+                        <th>Participantes</th>
+                        <th>Acierto</th>
+                        <th>Estado</th>
+                        <th class="text-end">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (s of sesionesHistorial(); track s.sesionId) {
+                        <tr>
+                          <td class="fw-bold">{{ s.pin }}</td>
+                          <td>{{ s.capacitacionCodigo }} · {{ s.capacitacionTitulo }}</td>
+                          <td>{{ s.totalParticipantes }}</td>
+                          <td><strong>{{ s.porcentajeAciertoGlobal }}%</strong></td>
+                          <td><span class="badge bg-light text-dark border">{{ s.estado }}</span></td>
+                          <td class="text-end">
+                            <button type="button" class="btn-quiz-ghost btn-xs me-1" (click)="verDetalleReporte(s.sesionId)">
+                              Ver detalle
+                            </button>
+                            <button type="button" class="btn-quiz-dark btn-xs" (click)="descargarCsv(s.sesionId)">
+                              CSV
+                            </button>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            }
+          }
+        }
+      }
+    }
+  </div>
+</div>

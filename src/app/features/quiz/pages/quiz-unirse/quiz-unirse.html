@@ -1,0 +1,184 @@
+<div class="join-shell">
+  <!-- Cabecera limpia de marca -->
+  <header class="join-header">
+    <div class="join-brand">
+      <svg width="24" height="18" viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M22 6L38 24L22 42L6 24L22 6Z" stroke="#9B111E" stroke-width="5.6" stroke-linejoin="round"/>
+        <path d="M36 6L52 24L36 42" stroke="#9B111E" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>SHOHÍN · Quiz en Vivo</span>
+    </div>
+
+    @if (conectadoASala()) {
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="join-mute-btn" (click)="audio.alternarSilencio()">
+          <i class="bi" [ngClass]="audio.silenciado() ? 'bi-volume-mute-fill' : 'bi-volume-up-fill'"></i>
+        </button>
+        <span class="join-score-pill">{{ miPuntaje() }} pts</span>
+      </div>
+    }
+  </header>
+
+  <main class="join-main">
+    <!-- PASO 1: FORMULARIO PIN + NOMBRE COMPLETO -->
+    @if (!conectadoASala()) {
+      <div class="join-card">
+        <h1 class="join-title">Únete al Quiz</h1>
+        <p class="join-sub">Ingresa el PIN proyectado y tu nombre completo para recibir tu personaje.</p>
+
+        @if (errorMsg()) {
+          <div class="alert alert-danger py-2 small border-0 rounded-3 mb-3">{{ errorMsg() }}</div>
+        }
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">PIN de la Sala *</label>
+          <input type="text"
+                 inputmode="numeric"
+                 maxlength="6"
+                 class="form-control join-pin-input"
+                 [(ngModel)]="pinInput"
+                 placeholder="000000">
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label small fw-semibold">Tu Nombre Completo *</label>
+          <input type="text"
+                 class="form-control"
+                 [(ngModel)]="nombreInput"
+                 (keydown.enter)="unirse()"
+                 placeholder="Ej: Lucía Ramírez Torres">
+        </div>
+
+        <button type="button"
+                class="join-submit-btn"
+                [disabled]="uniendose()"
+                (click)="unirse()">
+          {{ uniendose() ? 'Ingresando...' : 'Entrar a la Sala' }}
+        </button>
+      </div>
+    } @else if (estadoSala(); as sala) {
+
+      <!-- IDENTIDAD DEL JUGADOR -->
+      <div class="join-player-bar">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          <span class="join-avatar" [style.background]="miAvatar().bg" [style.color]="miAvatar().color">
+            {{ miAvatar().sigla }}
+          </span>
+          <div class="min-w-0">
+            <div class="fw-bold text-truncate" style="font-size: 0.9rem; color: #0f172a;">{{ miNombre() }}</div>
+            <div style="font-size: 0.72rem; color: #64748b;">
+              Personaje: {{ miAvatar().nombre }} · PIN {{ sala.pin }}
+            </div>
+          </div>
+        </div>
+        @if (miPosicion(); as pos) {
+          <span class="badge bg-dark rounded-pill">#{{ pos }}</span>
+        }
+      </div>
+
+      <!-- LOBBY: ESPERANDO QUE EL INSTRUCTOR INICIE -->
+      @if (sala.estado === 'LOBBY') {
+        <div class="join-state-card">
+          <div class="join-avatar xl mb-3" [style.background]="miAvatar().bg" [style.color]="miAvatar().color">
+            {{ miAvatar().sigla }}
+          </div>
+          <h2 class="fw-bold mb-1" style="font-size: 1.3rem;">¡Ya estás dentro!</h2>
+          <p class="text-muted small mb-3">
+            Mira la pantalla principal. El instructor iniciará el quiz de <strong>{{ sala.capacitacionTitulo }}</strong> en breve.
+          </p>
+          <span class="badge bg-light text-dark border px-3 py-2">
+            {{ sala.participantes.length }} participante(s) en sala
+          </span>
+        </div>
+      }
+
+      <!-- PREGUNTA ACTIVA (10s): BOTONES TÁCTILES GRANDES Y ACCESIBLES -->
+      @if (sala.estado === 'PREGUNTA_ACTIVA' && sala.preguntaActual; as preg) {
+        <div class="join-q-header">
+          <span class="badge bg-dark rounded-pill">Pregunta {{ preg.numero }}/{{ sala.totalPreguntas }}</span>
+          <span class="join-timer-badge" [class.urgent]="segundosRestantes() <= 3" aria-live="polite">
+            {{ segundosRestantes() }}s
+          </span>
+        </div>
+
+        <h2 class="join-q-title">{{ preg.enunciado }}</h2>
+
+        @if (preg.imagenUrl) {
+          <div class="text-center mb-3">
+            <img [src]="preg.imagenUrl" alt="Imagen pregunta" class="join-q-img">
+          </div>
+        }
+
+        @if (opcionEnviada()) {
+          <div class="join-state-card">
+            <div class="fw-bold mb-1" style="font-size: 1.1rem; color: #0f172a;">
+              Respuesta {{ opcionEnviada() }} enviada
+            </div>
+            <p class="text-muted small mb-0">Esperando a que termine el tiempo para ver el resultado...</p>
+          </div>
+        } @else {
+          <div class="join-options-stack">
+            @for (opt of obtenerOpcionesPregunta(); track opt.letra) {
+              <button type="button"
+                      class="join-opt-btn"
+                      [class.opt-a]="opt.letra === 'A'"
+                      [class.opt-b]="opt.letra === 'B'"
+                      [class.opt-c]="opt.letra === 'C'"
+                      [class.opt-d]="opt.letra === 'D'"
+                      [disabled]="enviandoRespuesta()"
+                      (click)="marcarOpcion(opt.letra)">
+                <span class="join-opt-shape" aria-hidden="true">
+                  @if (opt.letra === 'A') { ▲ }
+                  @else if (opt.letra === 'B') { ◆ }
+                  @else if (opt.letra === 'C') { ● }
+                  @else { ■ }
+                </span>
+                <span class="join-opt-letter">{{ opt.letra }}</span>
+                <span class="join-opt-text">{{ opt.texto }}</span>
+              </button>
+            }
+          </div>
+        }
+      }
+
+      <!-- RESULTADO DE PREGUNTA -->
+      @if (sala.estado === 'RESULTADO_PREGUNTA' && sala.preguntaActual; as preg) {
+        @let res = ultimoResultadoRespuesta();
+        <div class="join-state-card" [class.ok]="res?.esCorrecta" [class.fail]="res && !res.esCorrecta">
+          @if (res?.esCorrecta) {
+            <div class="join-res-icon ok"><i class="bi bi-check-lg"></i></div>
+            <h2 class="fw-bold mb-1">¡Correcto!</h2>
+            <div class="fw-bold text-success mb-2">+{{ res?.puntosObtenidos }} puntos</div>
+          } @else if (res) {
+            <div class="join-res-icon fail"><i class="bi bi-x-lg"></i></div>
+            <h2 class="fw-bold mb-1">Incorrecto</h2>
+            <p class="small text-muted mb-2">La respuesta correcta era la <strong>{{ preg.respuestaCorrecta }}</strong>.</p>
+          } @else {
+            <div class="join-res-icon fail"><i class="bi bi-clock"></i></div>
+            <h2 class="fw-bold mb-1">Tiempo agotado</h2>
+            <p class="small text-muted mb-2">La respuesta correcta era la <strong>{{ preg.respuestaCorrecta }}</strong>.</p>
+          }
+
+          <div class="small fw-semibold mt-2">
+            Puntaje acumulado: <strong>{{ miPuntaje() }} pts</strong>
+            @if (miPosicion(); as pos) { · Puesto <strong>#{{ pos }}</strong> }
+          </div>
+        </div>
+      }
+
+      <!-- PODIO FINAL -->
+      @if (sala.estado === 'PODIO_FINAL' || sala.estado === 'FINALIZADA') {
+        <div class="join-state-card">
+          <div class="join-trophy"><i class="bi bi-trophy-fill"></i></div>
+          <h2 class="fw-bold mb-1">¡Quiz Finalizado!</h2>
+          <p class="text-muted small mb-3">
+            Terminaste en el puesto <strong>#{{ miPosicion() || '-' }}</strong> con <strong>{{ miPuntaje() }} puntos</strong>.
+          </p>
+          <button type="button" class="join-submit-btn" (click)="salirDeSala()">
+            Unirme a otro Quiz
+          </button>
+        </div>
+      }
+    }
+  </main>
+</div>

@@ -16,9 +16,9 @@
   display: flex;
   flex-direction: column;
   position: sticky;
-  top: 0;
-  height: 100vh;
-  max-height: 100vh;
+  top: 56px;
+  height: calc(100vh - 56px);
+  max-height: calc(100vh - 56px);
   overflow-y: auto;
   transition: width 0.22s ease, opacity 0.18s ease;
 }
@@ -39,6 +39,18 @@
   background: #ffffff;
   padding: 1.75rem 2.25rem;
   overflow-x: clip;
+  scroll-margin-top: 56px;
+}
+
+.constructor-anchor {
+  scroll-margin-top: 72px;
+}
+
+/* Centinela de lectura (progreso por scroll vertical) */
+.lectura-centinela {
+  height: 2px;
+  width: 100%;
+  pointer-events: none;
 }
 
 .course-content-inner {
@@ -288,6 +300,132 @@
   margin: 0 auto !important;
 }
 
+:host ::ng-deep .aula-col-media:empty {
+  display: none;
+}
+
+/* Recuadro vacío para elegir la imagen del bloque «Texto | Imagen» (solo visible al editar) */
+:host ::ng-deep .aula-media-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 170px;
+  padding: 1rem;
+  border: 2px dashed #cbd5e1;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 0.82rem;
+  user-select: none;
+}
+
+:host ::ng-deep .aula-media-accion {
+  cursor: pointer;
+  padding: 0.35rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 600;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+:host ::ng-deep .aula-media-accion:hover {
+  background: #0f172a;
+  color: #ffffff;
+}
+
+:host ::ng-deep .rich-content-render .aula-media-vacio {
+  display: none;
+}
+
+/* Videos incrustados (YouTube 16:9, TikTok / Instagram verticales) */
+:host ::ng-deep .aula-video-embed {
+  position: relative;
+  width: 100%;
+  max-width: 780px;
+  margin: 1rem auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0f172a;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+}
+
+:host ::ng-deep .aula-video-embed iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+:host ::ng-deep .aula-video-embed.vertical {
+  max-width: 360px;
+  aspect-ratio: auto;
+  height: 640px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+}
+
+:host ::ng-deep .aula-video-embed.instagram {
+  height: 720px;
+}
+
+:host ::ng-deep .aula-video-quitar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+:host ::ng-deep .aula-video-quitar:hover {
+  background: #be123c;
+}
+
+:host ::ng-deep .rich-content-render .aula-video-quitar {
+  display: none;
+}
+
+/* Barra para pegar el enlace de un video dentro del editor */
+.video-link-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  background: #f8fafc;
+  border-left: 1px solid #d0d5dd;
+  border-right: 1px solid #d0d5dd;
+  border-top: 1px dashed #cbd5e1;
+}
+
+.video-link-bar input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.video-link-error {
+  padding: 0.4rem 0.75rem;
+  background: #fff1f2;
+  color: #9f1239;
+  font-size: 0.78rem;
+  border-left: 1px solid #fecdd3;
+  border-right: 1px solid #fecdd3;
+}
+
 /* Modal / Estudio Interactivo de Recorte y Tamaño de Imagen */
 .img-studio-backdrop {
   position: fixed;
@@ -465,7 +603,7 @@
   padding-top: 1.75rem;
   margin-top: 2rem;
   border-top: 2px dashed #e4e7ec;
-  scroll-margin-top: 1.25rem;
+  scroll-margin-top: 5rem;
 }
 
 .vertical-subsection-header {

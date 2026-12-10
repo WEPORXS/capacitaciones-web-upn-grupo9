@@ -1,180 +1,424 @@
-<!-- Franja Roja Superior estilo SHOHÍN -->
-<div class="text-white py-1 px-4 small d-flex justify-content-between align-items-center shohin-topbar">
-  <span><strong>SHOHÍN S.A.</strong> · PLATAFORMA CLOUD DE CAPACITACIÓN SEGURA CON IA</span>
-  <span>ESPAÑOL / INGLÉS</span>
-</div>
+<!-- Cascarón Campus Minimalista Monocromático (estilo miaula.pe) -->
+<div class="campus-shell" [class.is-collapsed]="sidebarColapsado()">
+  <!-- Backdrop móvil del Drawer Lateral -->
+  @if (menuMovilAbierto()) {
+    <div class="campus-backdrop d-lg-none"
+         (click)="menuMovilAbierto.set(false)"
+         aria-hidden="true"></div>
+  }
 
-<!-- Cabecera Blanca Central con Logo SHOHÍN y Menú Desplegable Único de Perfil -->
-<div class="bg-white py-3 border-bottom">
-  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3">
-    <a class="text-decoration-none d-flex align-items-center" routerLink="/capacitaciones">
-      <svg width="46" height="34" viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg" class="me-2">
-        <path d="M22 6L38 24L22 42L6 24L22 6Z" stroke="#9B111E" stroke-width="5.5" stroke-linejoin="round"/>
-        <path d="M36 6L52 24L36 42" stroke="#9B111E" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <div>
-        <div class="fw-bolder shohin-logo-title">SHOHÍN</div>
-        <div class="fw-bold text-uppercase shohin-logo-subtitle">TERMINAL DE CARGA AÉREA</div>
-      </div>
-    </a>
+  <!-- Sidebar Izquierdo Minimalista Blanco (#ffffff) -->
+  <aside class="campus-sidebar"
+         [class.is-collapsed]="sidebarColapsado() && !menuMovilAbierto()"
+         [class.is-mobile-open]="menuMovilAbierto()"
+         aria-label="Navegación principal del campus">
 
-    <!-- BOTÓN ÚNICO DESPLEGABLE DE PERFIL (NOMBRE + ROL + CAMBIAR CLAVE + SALIR) -->
-    @if (authService.getCurrentUser(); as user) {
-      <div class="user-menu-wrapper" (click)="$event.stopPropagation()">
-        <button type="button"
-                class="user-profile-trigger"
-                [class.open]="menuPerfilAbierto()"
-                (click)="alternarMenuPerfil($event)">
-          <span class="user-avatar-circle"
-                [class.tone-admin]="user.rol === 'ADMIN'"
-                [class.tone-creador]="user.rol === 'CREADOR'">
-            {{ obtenerIniciales(user.nombreCompleto) }}
-          </span>
-          <div class="user-trigger-text text-start">
-            <div class="user-trigger-name">{{ user.nombreCompleto }}</div>
-            <div class="user-trigger-role">{{ user.rol }}</div>
-          </div>
-          <i class="bi ms-1 text-secondary"
-             [ngClass]="menuPerfilAbierto() ? 'bi-chevron-up' : 'bi-chevron-down'"
-             style="font-size: 0.75rem;"></i>
-        </button>
-
-        @if (menuPerfilAbierto()) {
-          <div class="user-dropdown-card">
-            <div class="user-dropdown-header">
-              <div class="d-flex align-items-center gap-2 mb-2">
-                <span class="user-avatar-circle lg"
-                      [class.tone-admin]="user.rol === 'ADMIN'"
-                      [class.tone-creador]="user.rol === 'CREADOR'">
-                  {{ obtenerIniciales(user.nombreCompleto) }}
-                </span>
-                <div class="text-truncate">
-                  <div class="fw-bold text-truncate" style="color: #0f172a; font-size: 0.9rem;">
-                    {{ user.nombreCompleto }}
-                  </div>
-                  <div class="text-truncate" style="color: #64748b; font-size: 0.76rem;">
-                    {{ user.email }}
-                  </div>
-                </div>
-              </div>
-              <span class="dropdown-role-pill"
-                    [class.admin]="user.rol === 'ADMIN'"
-                    [class.creador]="user.rol === 'CREADOR'"
-                    [class.alumno]="user.rol === 'ALUMNO'">
-                <i class="bi bi-shield-check me-1"></i>Rol: {{ user.rol }}
-              </span>
-            </div>
-
-            <div class="user-dropdown-body">
-              <button type="button" class="user-dropdown-item" (click)="abrirModalMiClave()">
-                <i class="bi bi-key"></i>
-                <span>Cambiar contraseña</span>
-              </button>
-
-              <div class="user-dropdown-divider"></div>
-
-              <button type="button" class="user-dropdown-item danger" (click)="cerrarSesion()">
-                <i class="bi bi-box-arrow-right"></i>
-                <span>Cerrar sesión</span>
-              </button>
-            </div>
-          </div>
-        }
-      </div>
-    }
-  </div>
-</div>
-
-<!-- Barra de Navegación Gris Carbón estilo SHOHÍN -->
-<nav class="navbar navbar-expand navbar-dark py-2 shadow-sm shohin-navbar">
-  <div class="container justify-content-center">
-    <div class="navbar-nav gap-4 text-uppercase small fw-semibold shohin-nav-items">
-      <a class="nav-link" routerLink="/capacitaciones" routerLinkActive="text-white fw-bold border-bottom border-danger border-2">
-        <i class="bi bi-mortarboard me-1"></i>Capacitaciones
+    <!-- Marca Superior (ÚNICO toque de color rojo de marca en todo el sidebar) -->
+    <div class="campus-sidebar-header">
+      <a class="campus-brand"
+         routerLink="/capacitaciones"
+         (click)="menuMovilAbierto.set(false)"
+         title="SHOHÍN · CapacitaLab">
+        <span class="campus-brand-iso" aria-hidden="true">
+          <svg width="26" height="20" viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22 6L38 24L22 42L6 24L22 6Z" stroke="#9B111E" stroke-width="5.6" stroke-linejoin="round"/>
+            <path d="M36 6L52 24L36 42" stroke="#9B111E" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <div class="campus-brand-copy">
+          <span class="campus-brand-name">SHOHÍN</span>
+          <span class="campus-brand-sub">CapacitaLab</span>
+        </div>
       </a>
-      <span class="text-secondary align-self-center">/</span>
-      <a class="nav-link" routerLink="/evaluaciones" routerLinkActive="text-white fw-bold border-bottom border-danger border-2">
-        <i class="bi bi-award me-1"></i>Evaluaciones y Notas
-      </a>
+
+      <!-- Botón cerrar drawer en móvil -->
+      <button type="button"
+              class="campus-drawer-close d-lg-none"
+              aria-label="Cerrar menú"
+              (click)="menuMovilAbierto.set(false)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Navegación escalable y 100% monocromática -->
+    <div class="campus-sidebar-body">
+      <!-- Grupo 1: CAMPUS -->
+      <div class="campus-nav-group">
+        <div class="campus-group-label">CAMPUS</div>
+        <nav class="campus-nav-list" aria-label="Módulos del campus">
+          <a class="campus-nav-item"
+             routerLink="/capacitaciones"
+             routerLinkActive="active"
+             title="Capacitaciones"
+             (click)="menuMovilAbierto.set(false)">
+            <svg class="campus-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+            </svg>
+            <span class="campus-nav-text">Capacitaciones</span>
+          </a>
+
+          <a class="campus-nav-item"
+             routerLink="/evaluaciones"
+             routerLinkActive="active"
+             title="Evaluaciones"
+             (click)="menuMovilAbierto.set(false)">
+            <svg class="campus-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="3" width="16" height="18" rx="2"/>
+              <path d="M9 3v2h6V3"/>
+              <path d="m9 13 2 2 4-4"/>
+            </svg>
+            <span class="campus-nav-text">Evaluaciones</span>
+          </a>
+
+          <a class="campus-nav-item"
+             routerLink="/quiz-vivo"
+             routerLinkActive="active"
+             title="Quiz en Vivo"
+             (click)="menuMovilAbierto.set(false)">
+            <svg class="campus-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+            <span class="campus-nav-text">Quiz en Vivo</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Grupo 2: GESTIÓN (escalable a más módulos futuros) -->
       @if (authService.hasRole('ADMIN') || authService.hasRole('CREADOR')) {
-        <span class="text-secondary align-self-center">/</span>
-        <a class="nav-link" routerLink="/perfiles" routerLinkActive="text-white fw-bold border-bottom border-danger border-2">
-          <i class="bi bi-people me-1"></i>{{ authService.hasRole('ADMIN') ? 'Usuarios y Grupos' : 'Mis Alumnos y Grupos' }}
-        </a>
+        <div class="campus-nav-group">
+          <div class="campus-group-label">GESTIÓN</div>
+          <nav class="campus-nav-list" aria-label="Módulos de gestión">
+            <a class="campus-nav-item"
+               routerLink="/perfiles"
+               routerLinkActive="active"
+               [title]="authService.hasRole('ADMIN') ? 'Usuarios y Grupos' : 'Mis Alumnos y Grupos'"
+               (click)="menuMovilAbierto.set(false)">
+              <svg class="campus-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+              <span class="campus-nav-text">
+                {{ authService.hasRole('ADMIN') ? 'Usuarios y Grupos' : 'Mis Alumnos y Grupos' }}
+              </span>
+            </a>
+          </nav>
+        </div>
       }
     </div>
+
+    <!-- Grupo Inferior: CUENTA (margin-top: auto) -->
+    <div class="campus-sidebar-footer">
+      <div class="campus-group-label">CUENTA</div>
+
+      <button type="button"
+              class="campus-nav-item campus-nav-btn"
+              title="Cambiar contraseña"
+              (click)="abrirModalMiClave()">
+        <svg class="campus-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="7.5" cy="15.5" r="5.5"/>
+          <path d="m21 2-9.6 9.6"/>
+          <path d="m15.5 7.5 3 3L22 7l-3-3"/>
+        </svg>
+        <span class="campus-nav-text">Cambiar contraseña</span>
+      </button>
+
+      <!-- Contraer / Expandir menú (solo Desktop) -->
+      <button type="button"
+              class="campus-nav-item campus-nav-btn d-none d-lg-flex"
+              [title]="sidebarColapsado() ? 'Expandir menú' : 'Contraer menú'"
+              (click)="alternarSidebarColapsado()">
+        @if (!sidebarColapsado()) {
+          <svg class="campus-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <line x1="9" y1="3" x2="9" y2="21"/>
+            <polyline points="15 15 12 12 15 9"/>
+          </svg>
+          <span class="campus-nav-text">Contraer menú</span>
+        } @else {
+          <svg class="campus-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <line x1="9" y1="3" x2="9" y2="21"/>
+            <polyline points="13 9 16 12 13 15"/>
+          </svg>
+        }
+      </button>
+
+      <div class="campus-footer-divider"></div>
+
+      <!-- Tarjeta compacta del usuario + Salir -->
+      @if (authService.getCurrentUser(); as user) {
+        <div class="campus-user-card">
+          <div class="campus-user-avatar" [title]="user.nombreCompleto">
+            {{ obtenerIniciales(user.nombreCompleto) }}
+          </div>
+          <div class="campus-user-info">
+            <div class="campus-user-name" [title]="user.nombreCompleto">{{ user.nombreCompleto }}</div>
+            <div class="campus-user-role">{{ obtenerEtiquetaRol(user.rol) }}</div>
+          </div>
+          <button type="button"
+                  class="campus-logout-icon-btn"
+                  title="Salir"
+                  aria-label="Salir"
+                  (click)="cerrarSesion()">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Botón Salir explícito cuando está colapsado o en drawer móvil -->
+        <button type="button"
+                class="campus-nav-item campus-nav-btn campus-logout-row"
+                title="Salir"
+                (click)="cerrarSesion()">
+          <svg class="campus-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          <span class="campus-nav-text">Salir</span>
+        </button>
+      }
+    </div>
+  </aside>
+
+  <!-- Área Principal Derecha (fondo #fafafa, min-width: 0) -->
+  <div class="campus-shell-main">
+    <!-- Topbar Blanca Minimalista (56px, #ffffff, border-bottom: 1px solid #eef2f6) -->
+    <header class="campus-topbar">
+      <div class="campus-topbar-inner">
+        <!-- Izquierda Móvil (< 992px): Marca compacta SHOHÍN con isotipo rojo -->
+        <a class="campus-mobile-brand d-flex d-lg-none"
+           routerLink="/capacitaciones">
+          <svg width="24" height="18" viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M22 6L38 24L22 42L6 24L22 6Z" stroke="#9B111E" stroke-width="5.6" stroke-linejoin="round"/>
+            <path d="M36 6L52 24L36 42" stroke="#9B111E" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="campus-mobile-brand-name">SHOHÍN</span>
+        </a>
+
+        <!-- Izquierda Desktop (>= 992px): Breadcrumb limpio Campus › [Sección activa] -->
+        <nav class="campus-breadcrumb d-none d-lg-flex" aria-label="Ubicación actual">
+          <span class="campus-breadcrumb-root">Campus</span>
+          <svg class="campus-breadcrumb-sep" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+          <span class="campus-breadcrumb-current">{{ obtenerNombreSeccionActiva() }}</span>
+        </nav>
+
+        <!-- Derecha: Avatar / Píldora limpia del usuario con menú rápido (estilo miaula.pe) -->
+        @if (authService.getCurrentUser(); as user) {
+          <div class="campus-profile-menu" (click)="$event.stopPropagation()">
+            <button type="button"
+                    class="campus-profile-trigger"
+                    [class.open]="menuPerfilAbierto()"
+                    [attr.aria-expanded]="menuPerfilAbierto()"
+                    (click)="alternarMenuPerfil($event)">
+              <span class="campus-profile-avatar">
+                {{ obtenerIniciales(user.nombreCompleto) }}
+              </span>
+              <span class="campus-profile-name d-none d-sm-inline">{{ user.nombreCompleto }}</span>
+              <svg class="campus-profile-chevron"
+                   [class.rotated]="menuPerfilAbierto()"
+                   width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+
+            @if (menuPerfilAbierto()) {
+              <div class="campus-profile-dropdown">
+                <div class="campus-dropdown-head">
+                  <div class="campus-dropdown-name text-truncate">{{ user.nombreCompleto }}</div>
+                  <div class="campus-dropdown-email text-truncate">{{ user.email }}</div>
+                  <span class="campus-dropdown-role">{{ obtenerEtiquetaRol(user.rol) }}</span>
+                </div>
+
+                <div class="campus-dropdown-list">
+                  <button type="button" class="campus-dropdown-item" (click)="abrirModalMiClave()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="7.5" cy="15.5" r="5.5"/>
+                      <path d="m21 2-9.6 9.6"/>
+                      <path d="m15.5 7.5 3 3L22 7l-3-3"/>
+                    </svg>
+                    <span>Cambiar contraseña</span>
+                  </button>
+
+                  <div class="campus-dropdown-sep"></div>
+
+                  <button type="button" class="campus-dropdown-item" (click)="cerrarSesion()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                      <polyline points="16 17 21 12 16 7"/>
+                      <line x1="21" y1="12" x2="9" y2="12"/>
+                    </svg>
+                    <span>Cerrar sesión</span>
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </header>
+
+    <!-- Lienzo principal de las vistas -->
+    <main class="campus-main">
+      <router-outlet />
+    </main>
   </div>
+</div>
+
+<!-- Bottom Tab Bar Fija en Móvil (< 992px, estilo app nativa de miaula.pe) -->
+<nav class="campus-bottom-bar d-lg-none" aria-label="Navegación rápida móvil">
+  <a class="campus-tab-item"
+     routerLink="/capacitaciones"
+     routerLinkActive="active"
+     (click)="menuMovilAbierto.set(false)">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+    </svg>
+    <span>Cursos</span>
+  </a>
+
+  <a class="campus-tab-item"
+     routerLink="/evaluaciones"
+     routerLinkActive="active"
+     (click)="menuMovilAbierto.set(false)">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="4" y="3" width="16" height="18" rx="2"/>
+      <path d="M9 3v2h6V3"/>
+      <path d="m9 13 2 2 4-4"/>
+    </svg>
+    <span>Evaluaciones</span>
+  </a>
+
+  @if (authService.hasRole('ADMIN') || authService.hasRole('CREADOR')) {
+    <a class="campus-tab-item"
+       routerLink="/perfiles"
+       routerLinkActive="active"
+       (click)="menuMovilAbierto.set(false)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+      <span>Usuarios</span>
+    </a>
+  }
+
+  <button type="button"
+          class="campus-tab-item campus-tab-btn"
+          [class.active]="menuMovilAbierto()"
+          (click)="menuMovilAbierto.set(!menuMovilAbierto())">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="4" y1="6" x2="20" y2="6"/>
+      <line x1="4" y1="12" x2="20" y2="12"/>
+      <line x1="4" y1="18" x2="20" y2="18"/>
+    </svg>
+    <span>Menú</span>
+  </button>
 </nav>
 
-<!-- Área dinámica donde cargan los módulos hijos -->
-<main>
-  <router-outlet />
-</main>
-
-<!-- Modal limpio para cambiar mi propia contraseña -->
+<!-- Modal minimalista para cambiar mi propia contraseña -->
 @if (modalMiClaveAbierto()) {
-  <div class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
-       style="background: rgba(15, 23, 42, 0.58); z-index: 1080;"
-       (click)="cerrarModalMiClave()">
-    <div class="bg-white rounded-4 shadow-lg w-100" style="max-width: 430px;" (click)="$event.stopPropagation()">
-      <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
-        <div>
-          <h6 class="fw-bold mb-0" style="color: #0f172a;">
-            <i class="bi bi-key-fill text-danger me-2"></i>Cambiar mi contraseña
-          </h6>
-          <small style="color: #64748b;">{{ authService.getCurrentUser()?.email }}</small>
+  <div class="campus-modal-backdrop" (click)="cerrarModalMiClave()">
+    <div class="campus-modal-card" (click)="$event.stopPropagation()">
+      <div class="campus-modal-header">
+        <div class="d-flex align-items-center gap-3 min-w-0">
+          <span class="campus-modal-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </span>
+          <div class="min-w-0">
+            <h6 class="campus-modal-title mb-0">Cambiar mi contraseña</h6>
+            <span class="campus-modal-subtitle text-truncate">{{ authService.getCurrentUser()?.email }}</span>
+          </div>
         </div>
-        <button type="button" class="btn btn-sm btn-light border" (click)="cerrarModalMiClave()">
-          <i class="bi bi-x-lg"></i>
+        <button type="button" class="campus-modal-close" aria-label="Cerrar modal" (click)="cerrarModalMiClave()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
         </button>
       </div>
 
-      <div class="p-4">
+      <div class="campus-modal-body">
         @if (mensajeMiClave()) {
-          <div class="alert alert-success py-2 small border-0">{{ mensajeMiClave() }}</div>
+          <div class="campus-alert campus-alert-success">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+            <span>{{ mensajeMiClave() }}</span>
+          </div>
         }
         @if (errorMiClave()) {
-          <div class="alert alert-danger py-2 small border-0">{{ errorMiClave() }}</div>
+          <div class="campus-alert campus-alert-danger">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span>{{ errorMiClave() }}</span>
+          </div>
         }
 
         <div class="mb-3">
-          <label class="form-label small fw-semibold">Contraseña actual *</label>
-          <input [type]="verClaves() ? 'text' : 'password'" class="form-control form-control-sm"
+          <label class="form-label small" for="inputPasswordActual">Contraseña actual *</label>
+          <input id="inputPasswordActual"
+                 [type]="verClaves() ? 'text' : 'password'"
+                 class="form-control"
                  [(ngModel)]="passwordActualInput"
                  placeholder="Ingrese su contraseña actual">
         </div>
 
         <div class="mb-3">
-          <label class="form-label small fw-semibold">Nueva contraseña segura *</label>
-          <input [type]="verClaves() ? 'text' : 'password'" class="form-control form-control-sm"
+          <label class="form-label small" for="inputNuevaPassword">Nueva contraseña segura *</label>
+          <input id="inputNuevaPassword"
+                 [type]="verClaves() ? 'text' : 'password'"
+                 class="form-control"
                  [(ngModel)]="nuevaPasswordInput"
                  placeholder="Mín. 8 caracteres, mayús., minús., núm. y símbolo">
         </div>
 
         <div class="mb-3">
-          <label class="form-label small fw-semibold">Confirmar nueva contraseña *</label>
-          <input [type]="verClaves() ? 'text' : 'password'" class="form-control form-control-sm"
+          <label class="form-label small" for="inputConfirmarPassword">Confirmar nueva contraseña *</label>
+          <input id="inputConfirmarPassword"
+                 [type]="verClaves() ? 'text' : 'password'"
+                 class="form-control"
                  [(ngModel)]="confirmarPasswordInput"
                  placeholder="Repita la nueva contraseña">
         </div>
 
-        <div class="form-check">
+        <div class="form-check pt-1">
           <input type="checkbox" class="form-check-input" id="checkVerClaves"
                  [checked]="verClaves()"
                  (change)="verClaves.set(!verClaves())">
-          <label class="form-check-label small text-secondary" for="checkVerClaves">
+          <label class="form-check-label small campus-checkbox-label" for="checkVerClaves">
             Mostrar contraseñas
           </label>
         </div>
       </div>
 
-      <div class="px-4 py-3 border-top bg-light rounded-bottom-4 d-flex justify-content-end gap-2">
-        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cerrarModalMiClave()">Cerrar</button>
-        <button type="button" class="btn btn-sm btn-danger px-4 fw-semibold"
-                style="background: #9b111e; border: none;"
+      <div class="campus-modal-footer">
+        <button type="button" class="campus-btn-ghost" (click)="cerrarModalMiClave()">Cancelar</button>
+        <button type="button"
+                class="campus-btn-dark"
                 [disabled]="guardandoMiClave()"
                 (click)="guardarMiNuevaClave()">
-          {{ guardandoMiClave() ? 'Guardando...' : 'Actualizar Contraseña' }}
+          {{ guardandoMiClave() ? 'Guardando...' : 'Actualizar contraseña' }}
         </button>
       </div>
     </div>

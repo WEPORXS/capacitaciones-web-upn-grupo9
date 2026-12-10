@@ -4,7 +4,7 @@
     <div class="cap-container">
 
       <!-- CABECERA LIMPIA ESTILO SAAS (SIN BOTÓN GESTIONAR GRUPOS) -->
-      <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+      <div class="cap-header-bar">
         <div>
           <h2 class="cap-title">
             {{ puedeEditar() ? 'Capacitaciones' : 'Mi Aprendizaje' }}
@@ -20,7 +20,8 @@
 
         @if (puedeEditar()) {
           <button type="button" class="btn-cap-wine" (click)="abrirFormularioNuevo()">
-            <i class="bi bi-plus-lg"></i> Nueva Capacitación
+            <i class="bi bi-plus-lg"></i>
+            <span>Nueva Capacitación</span>
           </button>
         }
       </div>
@@ -51,47 +52,49 @@
                  placeholder="Buscar por título, código o tema...">
         </div>
 
-        @if (puedeEditar()) {
-          <select class="form-select cap-select" style="width: auto; min-width: 195px;"
-                  [ngModel]="filtroDestinatario()"
-                  (ngModelChange)="actualizarFiltroDestinatario($event)">
-            <option value="TODOS_FILTRO">Todos los destinatarios</option>
-            <option value="TODOS">Abiertos a todos</option>
-            @if (listaGrupos().length > 0) {
-              <optgroup label="Grupos Reutilizables">
-                @for (gr of listaGrupos(); track gr.grupoId) {
-                  <option [value]="'GRUPO:' + gr.grupoId">Grupo: {{ gr.nombre }}</option>
-                }
-              </optgroup>
-            }
-            @if (listaAlumnos().length > 0) {
-              <optgroup label="Alumno Individual">
-                @for (al of listaAlumnos(); track al.email) {
-                  <option [value]="al.email">{{ al.nombreCompleto }}</option>
-                }
-              </optgroup>
-            }
+        <div class="cap-filters-group">
+          @if (puedeEditar()) {
+            <select class="cap-select"
+                    [ngModel]="filtroDestinatario()"
+                    (ngModelChange)="actualizarFiltroDestinatario($event)">
+              <option value="TODOS_FILTRO">Todos los destinatarios</option>
+              <option value="TODOS">Abiertos a todos</option>
+              @if (listaGrupos().length > 0) {
+                <optgroup label="Grupos Reutilizables">
+                  @for (gr of listaGrupos(); track gr.grupoId) {
+                    <option [value]="'GRUPO:' + gr.grupoId">Grupo: {{ gr.nombre }}</option>
+                  }
+                </optgroup>
+              }
+              @if (listaAlumnos().length > 0) {
+                <optgroup label="Alumno Individual">
+                  @for (al of listaAlumnos(); track al.email) {
+                    <option [value]="al.email">{{ al.nombreCompleto }}</option>
+                  }
+                </optgroup>
+              }
+            </select>
+          }
+
+          <select class="cap-select"
+                  [(ngModel)]="filtroNivel"
+                  (ngModelChange)="aplicarFiltrosPaginados()">
+            <option value="TODOS">Todos los niveles</option>
+            <option value="BASICO">Básico</option>
+            <option value="INTERMEDIO">Intermedio</option>
+            <option value="AVANZADO">Avanzado</option>
           </select>
-        }
 
-        <select class="form-select cap-select" style="width: auto; min-width: 145px;"
-                [(ngModel)]="filtroNivel"
-                (ngModelChange)="aplicarFiltrosPaginados()">
-          <option value="TODOS">Todos los niveles</option>
-          <option value="BASICO">Básico</option>
-          <option value="INTERMEDIO">Intermedio</option>
-          <option value="AVANZADO">Avanzado</option>
-        </select>
+          <select class="cap-select"
+                  [(ngModel)]="ordenSort"
+                  (ngModelChange)="aplicarFiltrosPaginados()">
+            <option value="codigo">Orden: Código</option>
+            <option value="titulo">Orden: Título</option>
+            <option value="nivel">Orden: Nivel</option>
+          </select>
+        </div>
 
-        <select class="form-select cap-select" style="width: auto; min-width: 140px;"
-                [(ngModel)]="ordenSort"
-                (ngModelChange)="aplicarFiltrosPaginados()">
-          <option value="codigo">Orden: Código</option>
-          <option value="titulo">Orden: Título</option>
-          <option value="nivel">Orden: Nivel</option>
-        </select>
-
-        <span style="font-size: 0.78rem; color: #94a3b8; font-weight: 500;" class="ms-auto d-none d-xl-inline">
+        <span class="cap-results-counter d-none d-xl-inline">
           {{ capacitacionesFiltradas().length }} de {{ paginaInfo().totalElements }} cursos
         </span>
       </div>
@@ -107,122 +110,119 @@
             </div>
           }
 
-          <div class="row g-3">
+          <div class="cap-courses-grid" [class.with-drawer]="mostrarFormulario()">
             @for (cap of capacitacionesFiltradas(); track cap.capacitacionId; let i = $index) {
-              <div [class]="mostrarFormulario() ? 'col-md-6' : 'col-md-6 col-xl-4'">
-                <div class="saas-course-card">
-                  <!-- Miniatura de portada -->
-                  <div class="video-thumb"
-                       [style.backgroundImage]="'url(' + obtenerPortadaDeCurso(cap, i) + ')'"
-                       (click)="abrirAulaVirtual(cap)">
-                    <span class="level-tag"
-                          [ngClass]="{
-                            'level-basico': cap.nivel === 'BASICO',
-                            'level-intermedio': cap.nivel === 'INTERMEDIO',
-                            'level-avanzado': cap.nivel === 'AVANZADO'
-                          }">
-                      {{ cap.nivel }}
-                    </span>
+              <article class="saas-course-card">
+                <!-- Miniatura de portada -->
+                <div class="video-thumb"
+                     [style.backgroundImage]="'url(' + obtenerPortadaDeCurso(cap, i) + ')'"
+                     (click)="abrirAulaVirtual(cap)">
+                  <span class="level-tag"
+                        [ngClass]="{
+                          'level-basico': cap.nivel === 'BASICO',
+                          'level-intermedio': cap.nivel === 'INTERMEDIO',
+                          'level-avanzado': cap.nivel === 'AVANZADO'
+                        }">
+                    {{ cap.nivel }}
+                  </span>
 
-                    <span class="code-tag-overlay">{{ cap.codigo }}</span>
-                  </div>
+                  <span class="code-tag-overlay">{{ cap.codigo }}</span>
+                </div>
 
-                  <!-- Cuerpo de tarjeta -->
-                  <div class="p-3 d-flex flex-column flex-grow-1">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                      <span style="font-size: 0.74rem; color: #94a3b8; font-weight: 500;" class="text-truncate">
-                        {{ cap.nombreCreador || 'Instructor SHOHÍN' }}
-                      </span>
-
-                      @if (puedeEditar()) {
-                        <div class="d-flex gap-1 flex-shrink-0">
-                          <button type="button"
-                                  class="cap-icon-btn"
-                                  title="Editar capacitación"
-                                  (click)="cargarEdicion(cap); $event.stopPropagation()">
-                            <i class="bi bi-pencil"></i>
-                          </button>
-                          <button type="button"
-                                  class="cap-icon-btn danger"
-                                  title="Eliminar capacitación"
-                                  (click)="eliminarCapacitacion(cap.capacitacionId!); $event.stopPropagation()">
-                            <i class="bi bi-trash"></i>
-                          </button>
-                        </div>
-                      }
+                <!-- Cuerpo de tarjeta -->
+                <div class="cap-card-body">
+                  <div class="cap-card-meta-row">
+                    <div class="cap-card-pills">
+                      <span class="cap-meta-pill dark">{{ cap.codigo }}</span>
+                      <span class="cap-meta-pill">{{ cap.nombreCreador || 'Instructor SHOHÍN' }}</span>
                     </div>
 
-                    <h6 class="fw-bold mb-2"
-                        style="color: #0f172a; font-size: 0.98rem; line-height: 1.35; cursor: pointer;"
-                        (click)="abrirAulaVirtual(cap)">
-                      {{ cap.titulo }}
-                    </h6>
+                    @if (puedeEditar()) {
+                      <div class="cap-card-actions">
+                        <button type="button"
+                                class="cap-icon-btn"
+                                title="Editar capacitación"
+                                (click)="cargarEdicion(cap); $event.stopPropagation()">
+                          <i class="bi bi-pencil"></i>
+                        </button>
+                        <button type="button"
+                                class="cap-icon-btn danger"
+                                title="Eliminar capacitación"
+                                (click)="eliminarCapacitacion(cap.capacitacionId!); $event.stopPropagation()">
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </div>
+                    }
+                  </div>
 
-                    <p class="mb-3 flex-grow-1" style="font-size: 0.82rem; color: #64748b; line-height: 1.5;">
-                      {{ obtenerDescripcionTarjeta(cap) }}
-                    </p>
+                  <h6 class="cap-card-title"
+                      (click)="abrirAulaVirtual(cap)">
+                    {{ cap.titulo }}
+                  </h6>
 
-                    <!-- Destinatarios / Grupos / Estado de evaluación -->
-                    <div class="mb-3 d-flex flex-wrap gap-1">
-                      @if (cap.nombresGrupos?.length) {
-                        @for (nomGrupo of cap.nombresGrupos!.slice(0, 2); track nomGrupo) {
-                          <span class="cap-group-chip assigned">
-                            <i class="bi bi-collection"></i> {{ nomGrupo }}
-                          </span>
-                        }
-                        @if (cap.nombresGrupos!.length > 2) {
-                          <span class="cap-group-chip assigned">+{{ cap.nombresGrupos!.length - 2 }}</span>
-                        }
-                      } @else if (obtenerAlumnoAsignado(cap) === 'TODOS') {
-                        <span class="cap-group-chip">
-                          <i class="bi bi-people"></i> Todo el personal
-                        </span>
-                      } @else {
+                  <p class="cap-card-desc">
+                    {{ obtenerDescripcionTarjeta(cap) }}
+                  </p>
+
+                  <!-- Destinatarios / Grupos / Estado de evaluación -->
+                  <div class="cap-card-tags">
+                    @if (cap.nombresGrupos?.length) {
+                      @for (nomGrupo of cap.nombresGrupos!.slice(0, 2); track nomGrupo) {
                         <span class="cap-group-chip assigned">
-                          <i class="bi bi-person-check"></i> {{ obtenerEtiquetaDestinatarios(cap) }}
+                          <i class="bi bi-collection"></i> {{ nomGrupo }}
                         </span>
                       }
-
-                      @if (!puedeEditar() && obtenerEvaluacionPrevia(cap.capacitacionId!); as evPrevia) {
-                        <span class="mini-score-pill" [ngClass]="evPrevia.aprobado ? 'passed' : 'failed'">
-                          {{ evPrevia.puntaje }} / 20
-                        </span>
+                      @if (cap.nombresGrupos!.length > 2) {
+                        <span class="cap-group-chip assigned">+{{ cap.nombresGrupos!.length - 2 }}</span>
                       }
-                    </div>
-
-                    <!-- Pie de tarjeta -->
-                    <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: #f1f5f9 !important;">
-                      <span style="font-size: 0.75rem; color: #64748b;">
-                        Mín. aprobatoria: <strong style="color: #0f172a;">{{ cap.notaMinima }}/20</strong>
+                    } @else if (obtenerAlumnoAsignado(cap) === 'TODOS') {
+                      <span class="cap-group-chip">
+                        <i class="bi bi-people"></i> Todo el personal
                       </span>
-                      <button type="button" class="btn-open-course" (click)="abrirAulaVirtual(cap)">
-                        Abrir Curso <i class="bi bi-arrow-right ms-1"></i>
-                      </button>
-                    </div>
+                    } @else {
+                      <span class="cap-group-chip assigned">
+                        <i class="bi bi-person-check"></i> {{ obtenerEtiquetaDestinatarios(cap) }}
+                      </span>
+                    }
+
+                    @if (!puedeEditar() && obtenerEvaluacionPrevia(cap.capacitacionId!); as evPrevia) {
+                      <span class="mini-score-pill" [ngClass]="evPrevia.aprobado ? 'passed' : 'failed'">
+                        {{ evPrevia.puntaje }} / 20
+                      </span>
+                    }
+                  </div>
+
+                  <!-- Pie de tarjeta (1 sola fila limpia sin saltos de línea) -->
+                  <div class="cap-card-footer">
+                    <span class="cap-min-grade">
+                      Nota mín: <strong>{{ cap.notaMinima }}/20</strong>
+                    </span>
+                    <button type="button" class="btn-open-course" (click)="abrirAulaVirtual(cap)">
+                      <span>Abrir Curso</span>
+                      <i class="bi bi-arrow-right"></i>
+                    </button>
                   </div>
                 </div>
-              </div>
+              </article>
             } @empty {
-              <div class="col-12">
-                <div class="bg-white border rounded-4 p-5 text-center text-muted" style="border-color: #e2e8f0 !important;">
-                  <i class="bi bi-collection-play fs-2 d-block mb-2 text-secondary"></i>
-                  <div class="fw-semibold" style="color: #0f172a;">Sin capacitaciones para mostrar</div>
-                  <div class="small">Ajusta los filtros de búsqueda o registra una nueva capacitación.</div>
-                </div>
+              <div class="cap-empty-state">
+                <i class="bi bi-collection-play fs-2 d-block mb-2 text-secondary"></i>
+                <div class="fw-semibold" style="color: #0f172a;">Sin capacitaciones para mostrar</div>
+                <div class="small">Ajusta los filtros de búsqueda o registra una nueva capacitación.</div>
               </div>
             }
           </div>
 
           <!-- PAGINACIÓN LIMPIA -->
           <div class="cap-pagination-bar">
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
               <span>
                 Página <strong style="color: #0f172a;">{{ paginaInfo().number + 1 }}</strong>
                 de <strong style="color: #0f172a;">{{ paginaInfo().totalPages || 1 }}</strong>
               </span>
               <span style="color: #cbd5e1;">·</span>
               <span>Mostrar:</span>
-              <select class="form-select cap-select py-1 px-2" style="width: 68px;"
+              <select class="cap-select cap-select-sm"
                       [(ngModel)]="pageSize" (ngModelChange)="aplicarFiltrosPaginados()">
                 <option [ngValue]="3">3</option>
                 <option [ngValue]="6">6</option>
@@ -232,18 +232,18 @@
 
             <div class="d-flex gap-2">
               <button type="button"
-                      class="btn btn-sm btn-light border px-3 fw-semibold"
-                      style="border-radius: 8px;"
+                      class="cap-page-btn"
                       [disabled]="paginaInfo().first || cargandoCatalogo()"
                       (click)="cambiarPagina(paginaInfo().number - 1)">
-                <i class="bi bi-chevron-left me-1"></i> Anterior
+                <i class="bi bi-chevron-left"></i>
+                <span>Anterior</span>
               </button>
               <button type="button"
-                      class="btn btn-sm btn-light border px-3 fw-semibold"
-                      style="border-radius: 8px;"
+                      class="cap-page-btn"
                       [disabled]="paginaInfo().last || cargandoCatalogo()"
                       (click)="cambiarPagina(paginaInfo().number + 1)">
-                Siguiente <i class="bi bi-chevron-right ms-1"></i>
+                <span>Siguiente</span>
+                <i class="bi bi-chevron-right"></i>
               </button>
             </div>
           </div>
@@ -280,7 +280,7 @@
                 </div>
                 <div class="col-7">
                   <label class="cap-field-label">Nivel *</label>
-                  <select class="form-select cap-input" [(ngModel)]="formCap.nivel">
+                  <select class="cap-input cap-input-select" [(ngModel)]="formCap.nivel">
                     <option value="BASICO">BÁSICO</option>
                     <option value="INTERMEDIO">INTERMEDIO</option>
                     <option value="AVANZADO">AVANZADO</option>
@@ -384,7 +384,7 @@
                 }
 
                 @if (modoAsignacionCurso() === 'INDIVIDUAL') {
-                  <select class="form-select cap-input" [(ngModel)]="alumnoAsignadoInput">
+                  <select class="cap-input cap-input-select" [(ngModel)]="alumnoAsignadoInput">
                     <option value="TODOS">-- Selecciona un alumno --</option>
                     @for (al of listaAlumnos(); track al.email) {
                       <option [value]="al.email">{{ al.nombreCompleto }} ({{ al.email }})</option>

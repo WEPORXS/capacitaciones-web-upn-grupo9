@@ -1,94 +1,106 @@
 .perfiles-workspace {
-  background-color: #f8fafc;
-  min-height: calc(100vh - 140px);
-  padding: 2rem 0 3rem;
+  background-color: #fafafa;
+  min-height: calc(100vh - 120px);
+  padding: 1.75rem 0 3rem;
+  overflow-x: clip;
 }
 
 .perfiles-container {
-  max-width: 1340px;
+  max-width: 1360px;
   margin: 0 auto;
   padding: 0 1.5rem;
 }
 
 .perfiles-title {
-  font-size: 1.6rem;
-  font-weight: 700;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 1.65rem;
+  font-weight: 800;
   color: #0f172a;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   margin-bottom: 0.2rem;
 }
 
 .perfiles-subtitle {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   color: #64748b;
   margin-bottom: 0;
 }
 
-/* Segmented Tabs estilo Figma Make */
+/* Pestañas tipo cápsula minimalista estilo miaula.pe */
 .saas-tabs {
   display: inline-flex;
-  background: #eef2f6;
-  padding: 4px;
-  border-radius: 10px;
-  gap: 4px;
+  flex-wrap: wrap;
+  background: transparent;
+  padding: 0;
+  gap: 0.5rem;
 }
 
 .saas-tab-btn {
-  border: none;
-  background: transparent;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
   color: #475569;
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   font-weight: 600;
-  padding: 0.42rem 0.9rem;
-  border-radius: 7px;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.45rem;
+  white-space: nowrap;
   transition: all 0.16s ease;
 }
 
 .saas-tab-btn:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
   color: #0f172a;
 }
 
 .saas-tab-btn.active {
-  background: #ffffff;
-  color: #0f172a;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
 }
 
 .saas-tab-count {
   font-size: 0.72rem;
-  padding: 1px 7px;
+  font-weight: 700;
+  padding: 1px 8px;
   border-radius: 999px;
-  background: #e2e8f0;
-  color: #334155;
+  background: #f1f5f9;
+  color: #475569;
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .saas-tab-btn.active .saas-tab-count {
-  background: #ffe4e6;
-  color: #9b111e;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
 }
 
-/* Botón primario vino SHOHÍN estilo Figma Make */
+/* Botón primario vino SHOHÍN elegante */
 .btn-saas-wine {
   background-color: #9b111e;
   color: #ffffff;
   border: none;
-  border-radius: 10px;
-  padding: 0.55rem 1.15rem;
-  font-size: 0.86rem;
+  border-radius: 999px;
+  padding: 0.56rem 1.2rem;
+  font-size: 0.85rem;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  box-shadow: 0 2px 6px rgba(155, 17, 30, 0.18);
-  transition: background-color 0.15s ease, transform 0.12s ease;
+  gap: 0.42rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(155, 17, 30, 0.16);
+  transition: background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
 }
 
 .btn-saas-wine:hover:not(:disabled) {
   background-color: #7f0e18;
   color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(155, 17, 30, 0.22);
 }
 
 .btn-saas-wine:disabled {
@@ -99,7 +111,7 @@
 .perfiles-split-layout {
   display: flex;
   align-items: flex-start;
-  gap: 1.5rem;
+  gap: 1.35rem;
 }
 
 .perfiles-main-col {
@@ -111,9 +123,9 @@
   width: 380px;
   flex-shrink: 0;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #eef2f6;
   border-radius: 16px;
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
   padding: 1.5rem;
   position: sticky;
   top: 1.25rem;
@@ -124,8 +136,8 @@
   height: 42px;
   border-radius: 11px;
   background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  color: #334155;
+  border: 1px solid #eef2f6;
+  color: #0f172a;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -135,98 +147,139 @@
 /* Tarjeta blanca principal del directorio */
 .saas-directory-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #eef2f6;
   border-radius: 16px;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
   overflow: hidden;
 }
 
 .saas-card-topbar {
   padding: 1rem 1.35rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #eef2f6;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 1rem;
+  gap: 0.85rem;
 }
 
 .saas-count-pill {
   background: #f1f5f9;
-  color: #475569;
-  font-size: 0.76rem;
+  color: #334155;
+  font-size: 0.74rem;
   font-weight: 600;
   padding: 2px 9px;
   border-radius: 999px;
+  white-space: nowrap;
 }
 
 .saas-filter-bar {
   padding: 0.9rem 1.35rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #eef2f6;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 0.7rem;
   align-items: center;
 }
 
 .saas-search-box {
   position: relative;
   flex: 1 1 240px;
+  min-width: 0;
 }
 
 .saas-search-box i {
   position: absolute;
-  left: 12px;
+  left: 14px;
   top: 50%;
   transform: translateY(-50%);
   color: #94a3b8;
   font-size: 0.88rem;
+  pointer-events: none;
 }
 
 .saas-search-input {
   width: 100%;
-  background: #f8fafc;
+  background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 0.5rem 0.85rem 0.5rem 2.2rem;
-  font-size: 0.86rem;
+  border-radius: 999px;
+  padding: 0.52rem 1rem 0.52rem 2.35rem;
+  font-size: 0.85rem;
   color: #0f172a;
   outline: none;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.saas-search-input::placeholder {
+  color: #94a3b8;
 }
 
 .saas-search-input:focus {
   background: #ffffff;
-  border-color: #94a3b8;
+  border-color: #0f172a;
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.06);
+}
+
+/* Select limpio con un solo chevron SVG (cero doble flecha) */
+.saas-select,
+.saas-select.form-select,
+select.saas-input,
+select.saas-input.form-select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.8rem center !important;
+  background-size: 14px 14px !important;
+  padding-right: 2.25rem !important;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.saas-select::-ms-expand,
+select.saas-input::-ms-expand {
+  display: none;
 }
 
 .saas-select {
   background-color: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 0.48rem 2rem 0.48rem 0.85rem;
-  font-size: 0.84rem;
+  border-radius: 999px;
+  padding: 0.5rem 2.25rem 0.5rem 0.95rem;
+  font-size: 0.83rem;
   color: #334155;
   font-weight: 500;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-/* Tabla limpia estilo Figma Make */
+.saas-select:focus {
+  border-color: #0f172a;
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.06);
+}
+
+/* Tabla limpia SaaS */
 .saas-table {
   width: 100%;
   border-collapse: collapse;
 }
 
 .saas-table thead th {
-  padding: 0.75rem 1.25rem;
-  font-size: 0.76rem;
-  font-weight: 600;
+  padding: 0.78rem 1.25rem;
+  font-size: 0.73rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: #64748b;
-  background: #ffffff;
-  border-bottom: 1px solid #f1f5f9;
+  background: #fcfcfd;
+  border-bottom: 1px solid #eef2f6;
   white-space: nowrap;
 }
 
 .saas-table tbody tr {
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #eef2f6;
   transition: background-color 0.12s ease;
 }
 
@@ -235,13 +288,13 @@
 }
 
 .saas-table tbody tr:hover {
-  background-color: #fafbfc;
+  background-color: #f8fafc;
 }
 
 .saas-table tbody td {
   padding: 0.9rem 1.25rem;
   vertical-align: middle;
-  font-size: 0.875rem;
+  font-size: 0.87rem;
   color: #334155;
 }
 
@@ -251,7 +304,7 @@
   height: 36px;
   border-radius: 50%;
   background: #f1f5f9;
-  color: #334155;
+  color: #0f172a;
   font-size: 0.76rem;
   font-weight: 700;
   display: inline-flex;
@@ -262,33 +315,34 @@
 }
 
 .saas-avatar.tone-admin {
-  background: #ffe4e6;
-  color: #9f1239;
+  background: #0f172a;
+  color: #ffffff;
 }
 
 .saas-avatar.tone-creador {
-  background: #dbeafe;
-  color: #1e40af;
+  background: #e2e8f0;
+  color: #0f172a;
 }
 
-/* Píldoras pastel suaves de Rol */
+/* Píldoras limpias de Rol */
 .role-pill {
   display: inline-block;
-  font-size: 0.7rem;
+  font-size: 0.69rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
-  padding: 0.24rem 0.65rem;
+  letter-spacing: 0.04em;
+  padding: 0.22rem 0.65rem;
   border-radius: 999px;
+  white-space: nowrap;
 }
 
 .role-pill.admin {
-  background: #ffe4e6;
-  color: #be123c;
+  background: #0f172a;
+  color: #ffffff;
 }
 
 .role-pill.creador {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: #e2e8f0;
+  color: #0f172a;
 }
 
 .role-pill.alumno {
@@ -302,12 +356,12 @@
   align-items: center;
   gap: 4px;
   background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #eef2f6;
   color: #475569;
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   font-weight: 500;
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
 }
 
 /* Estado con punto verde/gris */
@@ -315,8 +369,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.83rem;
-  font-weight: 500;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .status-indicator.active {
@@ -352,13 +407,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   transition: all 0.14s ease;
 }
 
 .icon-action-btn:hover {
   background: #f1f5f9;
   color: #0f172a;
-  border-color: #e2e8f0;
+  border-color: #eef2f6;
 }
 
 .icon-action-btn.danger:hover {
@@ -375,18 +431,20 @@
 
 .saas-card-footer {
   padding: 0.8rem 1.35rem;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid #eef2f6;
   background: #fcfcfd;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
   font-size: 0.78rem;
   color: #64748b;
 }
 
 /* Campos y medidor de contraseña del panel derecho */
 .saas-field-label {
-  font-size: 0.8rem;
+  font-size: 0.79rem;
   font-weight: 600;
   color: #1e293b;
   margin-bottom: 0.35rem;
@@ -395,19 +453,19 @@
 
 .saas-input {
   width: 100%;
-  background: #f8fafc;
+  background-color: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
-  padding: 0.55rem 0.85rem;
-  font-size: 0.86rem;
+  padding: 0.54rem 0.85rem;
+  font-size: 0.85rem;
   color: #0f172a;
-  transition: all 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .saas-input:focus {
-  background: #ffffff;
-  border-color: #9b111e;
-  box-shadow: 0 0 0 3px rgba(155, 17, 30, 0.1);
+  background-color: #ffffff;
+  border-color: #0f172a;
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.07);
   outline: none;
 }
 
@@ -467,24 +525,27 @@
 /* Grid limpio para Grupos Reutilizables */
 .grupos-saas-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+  gap: 1.1rem;
 }
 
 .grupo-saas-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  border: 1px solid #eef2f6;
+  border-radius: 16px;
   padding: 1.25rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  min-width: 0;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .grupo-saas-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+  transform: translateY(-2px);
+  border-color: #e2e8f0;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
 }
 
 .avatar-stack {
@@ -507,8 +568,8 @@
 .student-picker-list {
   max-height: 230px;
   overflow-y: auto;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border: 1px solid #eef2f6;
+  border-radius: 12px;
   background: #f8fafc;
   padding: 0.35rem;
 }
@@ -527,13 +588,51 @@
   background: #ffffff;
 }
 
-@media (max-width: 992px) {
+@media (max-width: 991.98px) {
+  .perfiles-workspace {
+    padding: 1.25rem 0 5.5rem;
+  }
+
+  .perfiles-container {
+    padding: 0 1rem;
+  }
+
   .perfiles-split-layout {
     flex-direction: column-reverse;
   }
 
+  .perfiles-main-col,
   .perfiles-side-drawer {
     width: 100%;
     position: static;
+  }
+
+  .saas-card-topbar,
+  .saas-filter-bar,
+  .saas-card-footer {
+    padding: 0.85rem 1rem;
+  }
+
+  .saas-table thead th,
+  .saas-table tbody td {
+    padding: 0.8rem 1rem;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .grupos-saas-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .saas-select,
+  .saas-select.form-select {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .btn-saas-wine {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
   }
 }
