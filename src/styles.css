@@ -1,7 +1,219 @@
 @import "bootstrap/dist/css/bootstrap.min.css";
 @import "bootstrap-icons/font/bootstrap-icons.css";
 
+:root {
+  --shohin-primary: #9b111e;
+  --shohin-primary-hover: #7f0d18;
+  --shohin-primary-soft: #fff1f2;
+  --shohin-primary-border: #fecdd3;
+  --bg-canvas: #fafafa;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --border-hairline: #eef2f6;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-main: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --shadow-xs: 0 1px 3px rgba(15, 23, 42, 0.03);
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 10px 26px rgba(15, 23, 42, 0.07);
+  --shadow-lg: 0 20px 44px rgba(15, 23, 42, 0.12);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
-  background-color: #f4f6f9;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-main);
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
+  overflow-x: clip;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* Formularios minimalistas estilo miaula.pe / Linear */
+.form-control,
+.form-select {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-main);
+  background-color: var(--bg-surface);
+  font-size: 0.9rem;
+  padding: 0.55rem 0.85rem;
+  box-shadow: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+select::picker-icon {
+  display: none;
+}
+
+.form-control::placeholder {
+  color: #94a3b8;
+}
+
+.form-control:hover:not(:disabled),
+.form-select:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: #0f172a;
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+  outline: none;
+}
+
+.form-control-sm,
+.form-select-sm {
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  padding: 0.45rem 0.75rem;
+}
+
+.form-check-input {
+  border-color: var(--border-strong);
+  cursor: pointer;
+}
+
+.form-check-input:checked {
+  background-color: #0f172a;
+  border-color: #0f172a;
+}
+
+.form-check-input:focus {
+  border-color: #0f172a;
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+}
+
+.form-label {
+  color: var(--text-secondary);
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+/* Botones refinados */
+.btn {
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  transition: all 0.16s ease;
+}
+
+.btn-sm {
+  border-radius: var(--radius-sm);
+}
+
+.btn-primary,
+.btn-shohin {
+  background-color: var(--shohin-primary);
+  border-color: var(--shohin-primary);
+  color: #ffffff;
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-shohin:hover,
+.btn-shohin:focus {
+  background-color: var(--shohin-primary-hover);
+  border-color: var(--shohin-primary-hover);
+  color: #ffffff;
+}
+
+/* Tarjetas y superficies limpias estilo miaula.pe */
+.card {
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  background-color: var(--bg-surface);
+}
+
+/* Tablas minimalistas */
+.table {
+  --bs-table-color: var(--text-main);
+  --bs-table-border-color: var(--border-hairline);
+  vertical-align: middle;
+}
+
+.table thead th {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  background-color: #fafafa;
+  border-bottom: 1px solid var(--border-hairline);
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.table tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+.table-hover > tbody > tr:hover > * {
+  --bs-table-bg-state: #f8fafc;
+}
+
+/* Scrollbars discretos */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #dbe2ea;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Ajustes Mobile-First (360px - 767px) para evitar desbordes horizontales */
+@media (max-width: 767.98px) {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .container,
+  .container-fluid {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .modal-dialog {
+    margin: 0.75rem;
+  }
+
+  .table-responsive {
+    -webkit-overflow-scrolling: touch;
+  }
 }

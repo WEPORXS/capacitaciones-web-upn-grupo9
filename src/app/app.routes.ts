@@ -8,6 +8,11 @@ export const routes: Routes = [
       import('./features/auth/pages/login/login').then((m) => m.Login)
   },
   {
+    path: 'quiz/unirse',
+    loadComponent: () =>
+      import('./features/quiz/pages/quiz-unirse/quiz-unirse').then((m) => m.QuizUnirse)
+  },
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () =>
@@ -30,6 +35,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/evaluaciones/pages/evaluacion/evaluacion').then(
             (m) => m.Evaluacion
+          )
+      },
+      {
+        path: 'quiz-vivo',
+        loadComponent: () =>
+          import('./features/quiz/pages/quiz-vivo/quiz-vivo').then(
+            (m) => m.QuizVivo
           )
       },
       {

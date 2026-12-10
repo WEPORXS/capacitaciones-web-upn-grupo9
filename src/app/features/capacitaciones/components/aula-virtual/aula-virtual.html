@@ -17,8 +17,14 @@
       <strong style="color: #101828; font-size: 1.02rem;">{{ curso().titulo }}</strong>
     </div>
   </div>
-  <div class="d-flex align-items-center gap-2">
+  <div class="d-flex align-items-center gap-2 flex-wrap">
     @if (puedeEditar()) {
+      <a class="btn btn-sm btn-shohin-dark rounded-pill px-3 text-decoration-none"
+         [routerLink]="['/quiz-vivo']"
+         [queryParams]="{ capacitacionId: curso().capacitacionId }"
+         title="Abrir Quiz en Vivo tipo Kahoot para esta charla">
+        <i class="bi bi-lightning-charge-fill me-1"></i> Iniciar Quiz en Vivo
+      </a>
       <span class="badge bg-light text-dark border">
         <i class="bi bi-person-check me-1"></i> Asignado a: {{ nombreAlumnoAsignado() }}
       </span>
@@ -35,6 +41,16 @@
   <!-- ========================================================= -->
   <div class="course-sidebar" [class.colapsado]="sidebarColapsado()">
     <div class="p-3 border-bottom bg-white">
+      <div class="mb-2 pb-2 border-bottom">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="badge bg-dark-subtle text-dark border" style="font-size: 0.68rem;">{{ curso().codigo }}</span>
+          <span class="text-muted" style="font-size: 0.72rem;">{{ curso().nivel }}</span>
+        </div>
+        <div class="fw-bold text-truncate" style="color: #0f172a; font-size: 0.9rem;" [title]="curso().titulo">
+          {{ curso().titulo }}
+        </div>
+      </div>
+
       <div class="d-flex justify-content-between align-items-center mb-2 gap-1">
         <span class="fw-bold small" style="color: #101828;">
           <i class="bi bi-diagram-3-fill me-1 text-danger"></i> Contenido del Curso
@@ -73,18 +89,6 @@
 
     <div class="p-3 overflow-auto flex-grow-1">
 
-      <!-- Presentación / Resumen General del Curso -->
-      <div class="module-box">
-        <div class="module-lesson-item ps-3 border-top-0"
-             [class.active]="vistaActiva() === 'INTRODUCCION'"
-             (click)="abrirIntroduccion()">
-          <span class="d-flex align-items-center gap-2">
-            <i class="bi bi-house-door-fill"></i>
-            <span>Presentación General del Curso</span>
-          </span>
-        </div>
-      </div>
-
       <!-- NIVEL 1: MÓDULOS (1, 2, 3...) -->
       @for (mod of modulos(); track mod.moduloId; let mIdx = $index) {
         <div class="module-box">
@@ -122,8 +126,10 @@
                    [class.active]="vistaActiva() === 'SUBMODULO' && submoduloSeleccionado()?.submoduloId === sub.submoduloId"
                    (click)="abrirSubmodulo(mod, sub, (mIdx + 1) + '.' + (sIdx + 1), mIdx)">
                 <div class="d-flex align-items-center gap-2 text-truncate">
-                  @if (fueVisto(sub.submoduloId)) {
+                  @if (fueVistoCompleto(sub)) {
                     <i class="bi bi-check-circle-fill text-success"></i>
+                  } @else if (fueVisto(sub.submoduloId)) {
+                    <i class="bi bi-circle-half text-success" style="font-size: 0.78rem;" title="Lectura en curso: baje hasta el final de este tema"></i>
                   } @else {
                     <i class="bi bi-circle text-muted" style="font-size: 0.72rem;"></i>
                   }
@@ -171,9 +177,10 @@
               <div class="px-3 py-2 small text-muted border-top bg-light">
                 Sin submódulos aún.
                 @if (puedeEditar()) {
-                  <a href="javascript:void(0)" class="text-danger fw-semibold ms-1" (click)="iniciarNuevoSubmodulo(mod)">
+                  <button type="button" class="btn btn-link btn-sm p-0 text-danger fw-semibold ms-1 align-baseline"
+                          (click)="iniciarNuevoSubmodulo(mod, $event)">
                     + Crear {{ mIdx + 1 }}.1
-                  </a>
+                  </button>
                 }
               </div>
             }
@@ -258,7 +265,7 @@
 
       <!-- FORMULARIO: CREAR O EDITAR MÓDULO (NIVEL 1) -->
       @if (mostrarFormModulo() && puedeEditar()) {
-        <div class="card border-0 shadow-sm mb-4" style="border-top: 4px solid #1e2229 !important;">
+        <div id="constructor-modulo" class="card border-0 shadow-sm mb-4 constructor-anchor" style="border-top: 4px solid #1e2229 !important;">
           <div class="card-body p-4">
             <div class="d-flex justify-content-between align-items-center mb-3">
               <h6 class="fw-bold mb-0">
@@ -273,7 +280,7 @@
             <div class="row g-3">
               <div class="col-md-7">
                 <label class="form-label small fw-semibold">Título del Módulo *</label>
-                <input type="text" class="form-control form-control-sm" [(ngModel)]="formModulo.titulo"
+                <input id="input-titulo-modulo" type="text" class="form-control form-control-sm" [(ngModel)]="formModulo.titulo"
                        placeholder="Ej: Módulo 1: Introducción / Módulo 2: Mejoras Informáticas">
               </div>
               <div class="col-md-5">
@@ -304,7 +311,7 @@
 
       <!-- FORMULARIO CON EDITOR RICO Y ADJUNTOS: SUBMÓDULO (1.1) O SUB-SUBMÓDULO (1.1.1) -->
       @if (mostrarFormSubmodulo() && puedeEditar() && moduloPadreParaSub(); as modPadre) {
-        <div class="card border-0 shadow-sm mb-4" style="border-top: 4px solid #7d1d27 !important;">
+        <div id="constructor-submodulo" class="card border-0 shadow-sm mb-4 constructor-anchor" style="border-top: 4px solid #7d1d27 !important;">
           <div class="card-body p-4">
             <div class="d-flex justify-content-between align-items-center mb-3">
               <h6 class="fw-bold mb-0">
@@ -312,9 +319,9 @@
                 @if (editandoSubmoduloId()) {
                   Editar Contenido
                 } @else if (submoduloPadreParaSub(); as subPadre) {
-                  Nuevo Sub-submódulo dentro de "{{ subPadre.titulo }}" (Nivel 1.1.1)
+                  Nuevo Sub-submódulo {{ etiquetaNuevoSubmodulo() }} dentro de "{{ subPadre.titulo }}"
                 } @else {
-                  Nuevo Submódulo en "{{ modPadre.titulo }}" (Nivel 1.1)
+                  Nuevo Submódulo {{ etiquetaNuevoSubmodulo() }} en "{{ modPadre.titulo }}"
                 }
               </h6>
               <button type="button" class="btn btn-sm btn-light" (click)="mostrarFormSubmodulo.set(false)">
@@ -325,14 +332,14 @@
             <div class="row g-3">
               <div class="col-12">
                 <label class="form-label small fw-semibold">Título *</label>
-                <input type="text" class="form-control form-control-sm" [(ngModel)]="formSubmodulo.titulo"
+                <input id="input-titulo-submodulo" type="text" class="form-control form-control-sm" [(ngModel)]="formSubmodulo.titulo"
                        placeholder="Ej: Protocolos de ingreso y credenciales">
               </div>
 
               <!-- EDITOR DE TEXTO ENRIQUECIDO (NEGRITA, CURSIVA, TACHADO, LISTAS, IMÁGENES) -->
               <div class="col-12">
                 <label class="form-label small fw-semibold">
-                  Contenido Enriquecido (Negrita, Cursiva, Tachado, Listas e Imágenes)
+                  Contenido del tema <span class="text-muted fw-normal">(texto, imágenes y videos en un solo lugar)</span>
                 </label>
 
                 <div class="rich-editor-toolbar">
@@ -384,11 +391,18 @@
                     <i class="bi bi-justify"></i>
                   </button>
                   <div class="vr mx-1"></div>
-                  <!-- DISEÑO 2 COLUMNAS (TEXTO IZQUIERDA + IMAGEN DERECHA) -->
-                  <button type="button" class="btn btn-sm btn-light border" title="Insertar diseño 2 columnas: Texto a la izquierda + Imagen a la derecha"
+                  <!-- DISEÑOS TEXTO + IMAGEN LADO A LADO (estilo Moodle) -->
+                  <button type="button" class="btn btn-sm btn-light border"
+                          title="Texto a la izquierda y imagen a la derecha"
                           (mousedown)="$event.preventDefault()"
-                          (click)="insertarDisenoDosColumnas()">
-                    <i class="bi bi-layout-split me-1 text-dark"></i>2 Cols
+                          (click)="insertarTextoConImagen('DER')">
+                    <i class="bi bi-layout-sidebar-inset-reverse me-1 text-dark"></i>Texto | Imagen
+                  </button>
+                  <button type="button" class="btn btn-sm btn-light border"
+                          title="Imagen a la izquierda y texto a la derecha"
+                          (mousedown)="$event.preventDefault()"
+                          (click)="insertarTextoConImagen('IZQ')">
+                    <i class="bi bi-layout-sidebar-inset me-1 text-dark"></i>Imagen | Texto
                   </button>
                   <!-- BLOQUES DESTACADOS MINIMALISTAS (ALERTA, CONSEJO, CHECKLIST) -->
                   <button type="button" class="btn btn-sm btn-light border"
@@ -421,11 +435,37 @@
                     {{ subiendoImagenTexto() ? 'Subiendo...' : 'Subir y Editar Img' }}
                     <input type="file" accept="image/*" hidden (change)="alSubirImagenEnTexto($event)">
                   </label>
+                  <button type="button" class="btn btn-sm border"
+                          [ngClass]="mostrarBarraVideo() ? 'btn-dark' : 'btn-light'"
+                          title="Insertar video de YouTube, TikTok o Instagram pegando su enlace"
+                          (mousedown)="$event.preventDefault()"
+                          (click)="alternarBarraVideo()">
+                    <i class="bi bi-play-btn-fill me-1 text-danger"></i>Video
+                  </button>
                   <button type="button" class="btn btn-sm btn-light border ms-auto" title="Limpiar formato"
                           (mousedown)="$event.preventDefault(); ejecutarFormato('removeFormat')">
                     <i class="bi bi-eraser"></i>
                   </button>
                 </div>
+
+                <!-- BARRA PARA PEGAR ENLACE DE VIDEO (YOUTUBE / TIKTOK / INSTAGRAM) -->
+                @if (mostrarBarraVideo()) {
+                  <div class="video-link-bar">
+                    <i class="bi bi-play-btn-fill text-danger"></i>
+                    <input type="text"
+                           class="form-control form-control-sm"
+                           placeholder="Pega aquí el enlace del video (YouTube, TikTok o Instagram)"
+                           [(ngModel)]="urlVideoEditor"
+                           (keydown.enter)="confirmarVideoDesdeBarra(); $event.preventDefault()">
+                    <button type="button" class="btn btn-sm btn-dark px-3" (click)="confirmarVideoDesdeBarra()">Insertar</button>
+                    <button type="button" class="btn btn-sm btn-light border" title="Cerrar" (click)="mostrarBarraVideo.set(false)">
+                      <i class="bi bi-x-lg"></i>
+                    </button>
+                  </div>
+                  @if (errorVideoEditor()) {
+                    <div class="video-link-error">{{ errorVideoEditor() }}</div>
+                  }
+                }
 
                 <!-- BARRA RÁPIDA AL HACER CLIC EN UNA IMAGEN DENTRO DEL TEXTO -->
                 @if (imagenActivaEditor()) {
@@ -507,32 +547,14 @@
                 <div #editorRico
                      class="rich-editor-area"
                      contenteditable="true"
-                     data-placeholder="Escriba aquí la información, seleccione palabras para aplicar negrita, cursiva o tachado, e inserte imágenes (haga clic sobre cualquier imagen insertada para agrandarla, disminuirla o recortarla)..."
+                     data-placeholder="Escribe aquí el contenido. Pega un enlace de YouTube, TikTok o Instagram y el video se verá aquí mismo. Usa «Texto | Imagen» para poner texto a un lado e imagen al otro. Haz clic sobre una imagen para cambiar su tamaño o recortarla."
                      (click)="alHacerClicEnEditor($event)"
+                     (paste)="alPegarEnEditor($event)"
                      (keyup)="guardarSeleccionEditor(); sincronizarHtmlEditor()"
                      (input)="sincronizarHtmlEditor()"></div>
-              </div>
 
-              <div class="col-md-6">
-                <div class="d-flex justify-content-between align-items-center mb-1">
-                  <label class="form-label small fw-semibold mb-0">
-                    <i class="bi bi-image me-1 text-primary"></i> Imagen Destacada (Link o desde PC)
-                  </label>
-                  <label class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" style="font-size: 0.78rem;">
-                    <i class="bi bi-crop me-1"></i>Subir y recortar desde PC
-                    <input type="file" accept="image/*" hidden (change)="alSubirImagenDestacada($event)">
-                  </label>
-                </div>
-                <input type="text" class="form-control form-control-sm" [(ngModel)]="formSubmodulo.imagenUrl"
-                       placeholder="https://ejemplo.com/foto.jpg">
-              </div>
-
-              <div class="col-md-6">
-                <label class="form-label small fw-semibold">
-                  <i class="bi bi-youtube me-1 text-danger"></i> Video Adjunto YouTube (Opcional)
-                </label>
-                <input type="text" class="form-control form-control-sm" [(ngModel)]="formSubmodulo.videoUrl"
-                       placeholder="https://www.youtube.com/watch?v=...">
+                <!-- Input oculto compartido: imagen para el bloque «Texto | Imagen» -->
+                <input #inputImgBloque type="file" accept="image/*" hidden (change)="alSubirImagenParaBloque($event)">
               </div>
 
               <!-- SUBIDA DE DOCUMENTOS: PDF, WORD, POWERPOINT -->
@@ -592,8 +614,8 @@
         </div>
       }
 
-      <!-- VISTA A: PRESENTACIÓN GENERAL DEL CURSO -->
-      @if (vistaActiva() === 'INTRODUCCION') {
+      <!-- VISTA INICIAL SOLO CUANDO EL CURSO AÚN NO TIENE SUBMÓDULOS Y NO SE ESTÁ EDITANDO -->
+      @if (vistaActiva() === 'INTRODUCCION' && !mostrarFormModulo() && !mostrarFormSubmodulo()) {
         <div class="mb-2 text-secondary small">
           <i class="bi bi-mortarboard me-1"></i> Introducción General · {{ curso().codigo }}
         </div>
@@ -803,6 +825,9 @@
             </div>
           }
 
+          <!-- Centinela de lectura: se marca como visto cuando el usuario baja hasta aquí -->
+          <div class="lectura-centinela" [attr.data-lectura-id]="subSel.submoduloId" aria-hidden="true"></div>
+
           <!-- =============================================================== -->
           <!-- CASCADA VERTICAL CONTINUA: SUB-SUBMÓDULOS 1.1.1, 1.1.2, 1.1.3... -->
           <!-- =============================================================== -->
@@ -940,6 +965,9 @@
                     Apartado {{ numeracionActiva() }}.{{ hIdx + 1 }} sin contenido aún.
                   </div>
                 }
+
+                <!-- Centinela de lectura: se marca como visto cuando el usuario baja hasta el final de este apartado -->
+                <div class="lectura-centinela" [attr.data-lectura-id]="hijo.submoduloId" aria-hidden="true"></div>
               </section>
             }
           }

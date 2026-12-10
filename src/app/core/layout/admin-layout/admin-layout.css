@@ -1,60 +1,464 @@
-.shohin-topbar {
-  background-color: #8b0d18;
-  font-size: 0.78rem;
+/* =========================================================
+   Cascarón Campus Minimalista Monocromático (estilo miaula.pe)
+   ========================================================= */
+.campus-shell {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background: #fafafa;
 }
 
-.shohin-logo-title {
-  font-size: 1.55rem;
-  line-height: 1;
-  color: #7a7e85;
-  letter-spacing: 1px;
+/* =========================================================
+   Sidebar Izquierdo Blanco Puro (#ffffff)
+   ========================================================= */
+.campus-sidebar {
+  width: 248px;
+  flex-shrink: 0;
+  background: #ffffff;
+  border-right: 1px solid #eef2f6;
+  display: flex;
+  flex-direction: column;
+  transition: width 0.2s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
 }
 
-.shohin-logo-subtitle {
-  font-size: 0.55rem;
-  color: #9b111e;
-  letter-spacing: 1.1px;
+/* Desktop (>= 992px): sticky + modo colapsado 72px */
+@media (min-width: 992px) {
+  .campus-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .campus-sidebar.is-collapsed {
+    width: 72px;
+  }
 }
 
-.shohin-navbar {
-  background-color: #4a4d50;
+/* Móvil (< 992px): Drawer lateral blanco limpio (siempre ancho completo 276px) */
+@media (max-width: 991.98px) {
+  .campus-sidebar,
+  .campus-sidebar.is-collapsed {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 276px !important;
+    max-width: 84vw;
+    height: 100dvh;
+    z-index: 1060;
+    transform: translateX(-100%);
+    box-shadow: 0 20px 48px rgba(15, 23, 42, 0.14);
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .campus-sidebar.is-mobile-open {
+    transform: translateX(0);
+  }
 }
 
-.shohin-nav-items {
-  letter-spacing: 0.6px;
+.campus-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.32);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  z-index: 1055;
 }
 
-/* Menú único desplegable de perfil */
-.user-menu-wrapper {
-  position: relative;
+/* Cabecera del Sidebar: ÚNICO lugar con el rojo de la marca SHOHÍN */
+.campus-sidebar-header {
+  height: 56px;
+  padding: 0 1.1rem;
+  border-bottom: 1px solid #eef2f6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-shrink: 0;
 }
 
-.user-profile-trigger {
+.campus-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 5px 12px 5px 6px;
+  gap: 0.65rem;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.campus-brand-iso {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.campus-brand-copy {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.12;
+  min-width: 0;
+}
+
+.campus-brand-name {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+
+.campus-brand-sub {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: #64748b;
+  margin-top: 1px;
+}
+
+.campus-drawer-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid #eef2f6;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 999px;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
   cursor: pointer;
-  transition: all 0.15s ease;
 }
 
-.user-profile-trigger:hover,
-.user-profile-trigger.open {
+.campus-drawer-close:hover {
   background: #f8fafc;
-  border-color: #cbd5e1;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  color: #0f172a;
 }
 
-.user-avatar-circle {
+/* Cuerpo de navegación escalable */
+.campus-sidebar-body {
+  padding: 1rem 0.75rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  flex: 1;
+}
+
+.campus-nav-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.campus-group-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  padding: 0 0.65rem;
+  margin-bottom: 0.4rem;
+  white-space: nowrap;
+}
+
+.campus-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Ítems de navegación 100% monocromáticos */
+.campus-nav-item {
+  width: 100%;
+  min-height: 40px;
+  padding: 0.5rem 0.7rem;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #64748b;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+  white-space: nowrap;
+}
+
+.campus-nav-icon {
+  flex-shrink: 0;
+  color: #64748b;
+  transition: color 0.14s ease;
+}
+
+.campus-nav-item:hover {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.campus-nav-item:hover .campus-nav-icon {
+  color: #0f172a;
+}
+
+/* Estado Activo estilo miaula.pe: píldora gris suave #f1f5f9 + texto/ícono #0f172a */
+.campus-nav-item.active {
+  background: #f1f5f9;
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.campus-nav-item.active .campus-nav-icon {
+  color: #0f172a;
+}
+
+.campus-nav-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Zona inferior CUENTA */
+.campus-sidebar-footer {
+  margin-top: auto;
+  padding: 0.75rem 0.75rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.campus-footer-divider {
+  height: 1px;
+  background: #eef2f6;
+  margin: 0.5rem 0.25rem;
+}
+
+/* Tarjeta compacta del usuario */
+.campus-user-card {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.45rem;
+  border-radius: 10px;
+  min-width: 0;
+}
+
+.campus-user-avatar {
   width: 34px;
   height: 34px;
   border-radius: 50%;
   background: #f1f5f9;
-  color: #334155;
-  font-size: 0.74rem;
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+  font-size: 0.73rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: 0.02em;
+}
+
+.campus-user-info {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.22;
+}
+
+.campus-user-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.campus-user-role {
+  font-size: 0.71rem;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.campus-logout-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.campus-logout-icon-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.campus-logout-row {
+  display: none;
+}
+
+@media (max-width: 991.98px) {
+  .campus-nav-item {
+    min-height: 44px;
+  }
+
+  .campus-logout-icon-btn {
+    display: none;
+  }
+
+  .campus-logout-row {
+    display: flex;
+    margin-top: 2px;
+  }
+}
+
+/* Modo colapsado en Desktop (72px) */
+@media (min-width: 992px) {
+  .campus-sidebar.is-collapsed .campus-sidebar-header {
+    justify-content: center;
+    padding: 0 0.5rem;
+  }
+
+  .campus-sidebar.is-collapsed .campus-brand-copy,
+  .campus-sidebar.is-collapsed .campus-group-label,
+  .campus-sidebar.is-collapsed .campus-nav-text,
+  .campus-sidebar.is-collapsed .campus-user-info,
+  .campus-sidebar.is-collapsed .campus-logout-icon-btn {
+    display: none;
+  }
+
+  .campus-sidebar.is-collapsed .campus-sidebar-body,
+  .campus-sidebar.is-collapsed .campus-sidebar-footer {
+    padding-left: 0.6rem;
+    padding-right: 0.6rem;
+  }
+
+  .campus-sidebar.is-collapsed .campus-nav-item,
+  .campus-sidebar.is-collapsed .campus-user-card {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .campus-sidebar.is-collapsed .campus-logout-row {
+    display: flex;
+    justify-content: center;
+  }
+}
+
+/* =========================================================
+   Área Principal Derecha + Topbar Blanca Minimalista (56px)
+   ========================================================= */
+.campus-shell-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fafafa;
+  overflow-x: clip;
+}
+
+.campus-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  height: 56px;
+  background: #ffffff;
+  border-bottom: 1px solid #eef2f6;
+}
+
+.campus-topbar-inner {
+  height: 100%;
+  padding: 0 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+@media (max-width: 991.98px) {
+  .campus-topbar-inner {
+    padding: 0 1rem;
+  }
+}
+
+/* Marca compacta móvil en Topbar */
+.campus-mobile-brand {
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+}
+
+.campus-mobile-brand-name {
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+
+/* Breadcrumb Desktop: Campus › [Sección activa] */
+.campus-breadcrumb {
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.campus-breadcrumb-root {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.campus-breadcrumb-sep {
+  color: #cbd5e1;
+}
+
+.campus-breadcrumb-current {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+/* Avatar / Píldora limpia superior derecha (estilo miaula.pe) */
+.campus-profile-menu {
+  position: relative;
+}
+
+.campus-profile-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 3px 8px 3px 3px;
+  border-radius: 999px;
+  border: 1px solid #eef2f6;
+  background: #ffffff;
+  color: #0f172a;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.campus-profile-trigger:hover,
+.campus-profile-trigger.open {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.campus-profile-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-size: 0.71rem;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -62,118 +466,319 @@
   flex-shrink: 0;
 }
 
-.user-avatar-circle.lg {
-  width: 40px;
-  height: 40px;
-  font-size: 0.84rem;
-}
-
-.user-avatar-circle.tone-admin {
-  background: #ffe4e6;
-  color: #9f1239;
-}
-
-.user-avatar-circle.tone-creador {
-  background: #dbeafe;
-  color: #1d4ed8;
-}
-
-.user-trigger-text {
-  line-height: 1.15;
-}
-
-.user-trigger-name {
-  font-size: 0.84rem;
+.campus-profile-name {
+  font-size: 0.82rem;
   font-weight: 600;
   color: #0f172a;
+  max-width: 150px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.user-trigger-role {
-  font-size: 0.68rem;
-  font-weight: 600;
-  color: #64748b;
-  letter-spacing: 0.03em;
+.campus-profile-chevron {
+  color: #94a3b8;
+  transition: transform 0.16s ease;
+  flex-shrink: 0;
 }
 
-.user-dropdown-card {
+.campus-profile-chevron.rotated {
+  transform: rotate(180deg);
+}
+
+.campus-profile-dropdown {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 265px;
+  width: 236px;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #eef2f6;
   border-radius: 14px;
-  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.09);
   z-index: 1050;
   overflow: hidden;
 }
 
-.user-dropdown-header {
-  padding: 0.95rem 1rem;
-  background: #f8fafc;
+.campus-dropdown-head {
+  padding: 0.85rem 0.95rem;
   border-bottom: 1px solid #f1f5f9;
+  background: #fafafa;
 }
 
-.dropdown-role-pill {
-  display: inline-flex;
-  align-items: center;
-  font-size: 0.7rem;
+.campus-dropdown-name {
+  font-size: 0.85rem;
   font-weight: 700;
-  padding: 2px 9px;
+  color: #0f172a;
+}
+
+.campus-dropdown-email {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-bottom: 0.4rem;
+}
+
+.campus-dropdown-role {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #334155;
+  background: #f1f5f9;
+  padding: 2px 8px;
   border-radius: 999px;
 }
 
-.dropdown-role-pill.admin {
-  background: #ffe4e6;
-  color: #be123c;
+.campus-dropdown-list {
+  padding: 0.35rem;
 }
 
-.dropdown-role-pill.creador {
-  background: #dbeafe;
-  color: #1d4ed8;
-}
-
-.dropdown-role-pill.alumno {
-  background: #e2e8f0;
-  color: #334155;
-}
-
-.user-dropdown-body {
-  padding: 0.45rem;
-}
-
-.user-dropdown-item {
+.campus-dropdown-item {
   width: 100%;
   border: none;
   background: transparent;
-  padding: 0.55rem 0.75rem;
-  border-radius: 8px;
+  padding: 0.5rem 0.65rem;
+  border-radius: 9px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 0.84rem;
+  gap: 0.6rem;
+  font-size: 0.83rem;
   font-weight: 500;
-  color: #1e293b;
+  color: #334155;
   text-align: left;
-  transition: background-color 0.12s ease;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
-.user-dropdown-item:hover {
+.campus-dropdown-item:hover {
   background: #f1f5f9;
   color: #0f172a;
 }
 
-.user-dropdown-item.danger {
-  color: #be123c;
-}
-
-.user-dropdown-item.danger:hover {
-  background: #fff1f2;
-  color: #9f1239;
-}
-
-.user-dropdown-divider {
+.campus-dropdown-sep {
   height: 1px;
   background: #f1f5f9;
-  margin: 0.35rem 0.4rem;
+  margin: 0.25rem 0.35rem;
+}
+
+/* Lienzo Principal */
+.campus-main {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 991.98px) {
+  .campus-main {
+    padding-bottom: 76px;
+  }
+}
+
+/* =========================================================
+   Bottom Tab Bar Fija en Móvil (< 992px, estilo miaula.pe)
+   ========================================================= */
+.campus-bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  min-height: 62px;
+  height: calc(62px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid #eef2f6;
+  z-index: 1045;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+}
+
+.campus-tab-item {
+  flex: 1;
+  border: none;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: #64748b;
+  text-decoration: none;
+  cursor: pointer;
+  padding: 4px 2px;
+  transition: color 0.14s ease;
+}
+
+.campus-tab-item:hover {
+  color: #0f172a;
+}
+
+.campus-tab-item.active {
+  color: #0f172a;
+  font-weight: 700;
+}
+
+/* =========================================================
+   Modal Minimalista Cambiar Contraseña
+   ========================================================= */
+.campus-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  z-index: 1080;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.campus-modal-card {
+  width: 100%;
+  max-width: 430px;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #eef2f6;
+  border-radius: 16px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.14);
+}
+
+.campus-modal-header {
+  padding: 1.1rem 1.25rem;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.campus-modal-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.campus-modal-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.campus-modal-subtitle {
+  display: block;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.campus-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #eef2f6;
+  background: #ffffff;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.campus-modal-close:hover {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.campus-modal-body {
+  padding: 1.25rem;
+}
+
+.campus-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+
+.campus-alert-success {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.campus-alert-danger {
+  background: #fff1f2;
+  color: #9f1239;
+  border: 1px solid #fecdd3;
+}
+
+.campus-checkbox-label {
+  color: #475569;
+  cursor: pointer;
+  user-select: none;
+}
+
+.campus-modal-footer {
+  padding: 0.9rem 1.25rem;
+  background: #fafafa;
+  border-top: 1px solid #eef2f6;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.campus-btn-ghost {
+  min-height: 38px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.campus-btn-ghost:hover {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.campus-btn-dark {
+  min-height: 38px;
+  padding: 0.45rem 1.15rem;
+  border-radius: 999px;
+  border: 1px solid #0f172a;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease, opacity 0.14s ease;
+}
+
+.campus-btn-dark:hover:not(:disabled) {
+  background: #1e293b;
+}
+
+.campus-btn-dark:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

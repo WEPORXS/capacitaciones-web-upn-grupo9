@@ -1,6 +1,7 @@
-import { Component, ElementRef, OnInit, ViewChild, computed, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, computed, inject, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { DomSanitizer, SafeHtml, SafeResourceUrl } from '@angular/platform-browser';
 import { CapacitacionApi } from '../../services/capacitacion-api';
 import {
@@ -33,19 +34,28 @@ interface CropRect {
   h: number;
 }
 
+type PlataformaVideo = 'YOUTUBE' | 'TIKTOK' | 'INSTAGRAM';
+
+interface VideoEmbedInfo {
+  plataforma: PlataformaVideo;
+  embedUrl: string;
+  vertical: boolean;
+}
+
 @Component({
   selector: 'app-aula-virtual',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './aula-virtual.html',
   styleUrl: './aula-virtual.css'
 })
-export class AulaVirtual implements OnInit {
+export class AulaVirtual implements OnInit, OnDestroy {
   private readonly api = inject(CapacitacionApi);
   private readonly sanitizer = inject(DomSanitizer);
 
   @ViewChild('areaContenidoDerecha') areaContenidoRef?: ElementRef<HTMLDivElement>;
   @ViewChild('editorRico') editorRicoRef?: ElementRef<HTMLDivElement>;
   @ViewChild('cropStage') cropStageRef?: ElementRef<HTMLDivElement>;
+  @ViewChild('inputImgBloque') inputImgBloqueRef?: ElementRef<HTMLInputElement>;
 
   readonly curso = input.required<CapacitacionModel>();
   readonly puedeEditar = input<boolean>(false);
@@ -113,7 +123,7 @@ export class AulaVirtual implements OnInit {
   // ESTADO DEL EDITOR INTERACTIVO DE IMÁGENES (RECORTAR, AGRANDAR, DISMINUIR)
   // =====================================================
   estudioImagenAbierto = signal(false);
-  destinoEstudioImg = signal<'EDITOR' | 'DESTACADA' | 'REEMPLAZAR_IMG_EDITOR'>('EDITOR');
+  destinoEstudioImg = signal<'EDITOR' | 'DESTACADA' | 'REEMPLAZAR_IMG_EDITOR' | 'BLOQUE_MEDIA'>('EDITOR');
   imgFuenteEstudio = signal<string>('');
   imgNaturalW = signal(0);
   imgNaturalH = signal(0);
@@ -139,6 +149,36 @@ export class AulaVirtual implements OnInit {
   imagenActivaEditor = signal<HTMLImageElement | null>(null);
   anchoImgActiva = signal<number>(70);
   alineacionImgActiva = signal<AlineacionImagen>('center');
+
+  // Video incrustado dentro del editor (YouTube / TikTok / Instagram)
+  mostrarBarraVideo = signal(false);
+  errorVideoEditor = signal('');
+  urlVideoEditor = '';
+
+  // Columna de imagen (bloque Texto | Imagen) que espera una imagen subida o pegada por link
+  private bloqueMediaPendiente: HTMLElement | null = null;
+
+  // Lectura vertical: el progreso se marca solo cuando el usuario baja hasta el final de cada apartado
+  private observadorLectura: IntersectionObserver | null = null;
+  private readonly temporizadoresLectura = new Map<number, number>();
+  private readonly cacheHtmlSeguro = new Map<string, SafeHtml>();
+
+  etiquetaNuevoSubmodulo = computed(() => {
+    const modPadre = this.moduloPadreParaSub();
+    if (!modPadre) return '1.1';
+    const mods = this.modulos();
+    const mIdx = Math.max(0, mods.findIndex((m) => m.moduloId === modPadre.moduloId));
+    const numMod = mIdx + 1;
+    const subPadre = this.submoduloPadreParaSub();
+    if (subPadre) {
+      const subs = modPadre.submodulos || [];
+      const sIdx = Math.max(0, subs.findIndex((s) => s.submoduloId === subPadre.submoduloId));
+      const nextHijo = (subPadre.submodulosHijos?.length || 0) + 1;
+      return `${numMod}.${sIdx + 1}.${nextHijo}`;
+    }
+    const nextSub = (modPadre.submodulos?.length || 0) + 1;
+    return `${numMod}.${nextSub}`;
+  });
 
   resolucionRecorte = computed(() => ({
     w: Math.max(1, Math.round((this.imgNaturalW() * this.cropBox().w) / 100)),
@@ -217,9 +257,20 @@ export class AulaVirtual implements OnInit {
   });
 
   ngOnInit(): void {
+    if (this.esPantallaMovil()) {
+      this.sidebarColapsado.set(true);
+    }
     this.resultadoExamenFinal.set(this.evaluacionPrevia());
     this.cargarEstructuraCurso(true);
     this.cargarPreguntasFinales();
+  }
+
+  ngOnDestroy(): void {
+    this.detenerObservadorLectura();
+  }
+
+  private esPantallaMovil(): boolean {
+    return typeof window !== 'undefined' && window.innerWidth < 992;
   }
 
   cargarEstructuraCurso(seleccionInicial = false): void {
@@ -239,8 +290,16 @@ export class AulaVirtual implements OnInit {
         this.modulos.set(mods);
 
         if (seleccionInicial) {
-          if (mods.length > 0 && (mods[0].submodulos?.length || 0) > 0) {
-            this.abrirSubmodulo(mods[0], mods[0].submodulos![0], '1.1', 0);
+          const idxConContenido = mods.findIndex((m) => (m.submodulos?.length || 0) > 0);
+          if (idxConContenido >= 0) {
+            this.abrirSubmodulo(
+              mods[idxConContenido],
+              mods[idxConContenido].submodulos![0],
+              `${idxConContenido + 1}.1`,
+              idxConContenido,
+              undefined,
+              false
+            );
           } else {
             this.vistaActiva.set('INTRODUCCION');
           }
@@ -279,36 +338,125 @@ export class AulaVirtual implements OnInit {
     return !!submoduloId && this.subtemasVistos().includes(submoduloId);
   }
 
+  fueVistoCompleto(sub: Submodulo): boolean {
+    if (!this.fueVisto(sub.submoduloId)) return false;
+    return (sub.submodulosHijos || []).every((h) => this.fueVisto(h.submoduloId));
+  }
+
+  private marcarComoVisto(submoduloId: number): void {
+    this.subtemasVistos.update((prev) => (prev.includes(submoduloId) ? prev : [...prev, submoduloId]));
+  }
+
+  // Progreso por lectura real: un apartado se marca como visto solo cuando el usuario
+  // baja hasta su final (centinela al pie de cada bloque) y se queda ahí un instante.
+  private programarObservadorLectura(): void {
+    setTimeout(() => {
+      this.detenerObservadorLectura();
+      if (typeof IntersectionObserver === 'undefined') return;
+
+      const centinelas = document.querySelectorAll<HTMLElement>('.lectura-centinela[data-lectura-id]');
+      if (centinelas.length === 0) return;
+
+      this.observadorLectura = new IntersectionObserver(
+        (entradas) => {
+          for (const entrada of entradas) {
+            const id = Number((entrada.target as HTMLElement).dataset['lecturaId']);
+            if (!id) continue;
+
+            if (entrada.isIntersecting) {
+              if (!this.temporizadoresLectura.has(id) && !this.fueVisto(id)) {
+                const t = window.setTimeout(() => {
+                  this.temporizadoresLectura.delete(id);
+                  this.marcarComoVisto(id);
+                }, 1200);
+                this.temporizadoresLectura.set(id, t);
+              }
+            } else {
+              const t = this.temporizadoresLectura.get(id);
+              if (t) {
+                window.clearTimeout(t);
+                this.temporizadoresLectura.delete(id);
+              }
+            }
+          }
+        },
+        { threshold: 0, rootMargin: '0px 0px -6% 0px' }
+      );
+
+      centinelas.forEach((c) => this.observadorLectura!.observe(c));
+    }, 160);
+  }
+
+  private detenerObservadorLectura(): void {
+    this.observadorLectura?.disconnect();
+    this.observadorLectura = null;
+    this.temporizadoresLectura.forEach((t) => window.clearTimeout(t));
+    this.temporizadoresLectura.clear();
+  }
+
+  // Lleva la vista al inicio del contenido (el scroll es de la página, no del contenedor)
+  private desplazarAlInicioContenido(): void {
+    setTimeout(() => {
+      this.areaContenidoRef?.nativeElement?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  }
+
+  // Lleva la vista exactamente al formulario abierto y enfoca su primer campo
+  private irAlConstructor(idElemento: string, idInput?: string): void {
+    setTimeout(() => {
+      document.getElementById(idElemento)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (idInput) {
+        setTimeout(() => document.getElementById(idInput)?.focus({ preventScroll: true }), 380);
+      }
+    }, 90);
+  }
+
+  private cerrarTemarioEnMovil(): void {
+    if (this.esPantallaMovil()) {
+      this.sidebarColapsado.set(true);
+    }
+  }
+
   abrirIntroduccion(): void {
     this.vistaActiva.set('INTRODUCCION');
     this.submoduloSeleccionado.set(null);
     this.submoduloAnclaActiva.set(null);
     this.visorPorSubmodulo.set({});
+    this.detenerObservadorLectura();
   }
 
-  abrirSubmodulo(mod: Modulo, sub: Submodulo, etiquetaNumero: string, idxMod: number, idAnclaHijo?: number): void {
+  abrirSubmodulo(
+    mod: Modulo,
+    sub: Submodulo,
+    etiquetaNumero: string,
+    idxMod: number,
+    idAnclaHijo?: number,
+    desplazar = true
+  ): void {
     this.vistaActiva.set('SUBMODULO');
     this.moduloSeleccionado.set(mod);
     this.submoduloSeleccionado.set(sub);
     this.numeracionActiva.set(etiquetaNumero);
     this.indiceModuloSel.set(idxMod);
 
-    // Marcar como vistos tanto el 1.1 como sus apartados verticales 1.1.1, 1.1.2...
-    const idsParaMarcar: number[] = [];
-    if (sub.submoduloId) idsParaMarcar.push(sub.submoduloId);
-    (sub.submodulosHijos || []).forEach((h) => {
-      if (h.submoduloId) idsParaMarcar.push(h.submoduloId);
-    });
-    if (idsParaMarcar.length > 0) {
-      this.subtemasVistos.update((prev) => Array.from(new Set([...prev, ...idsParaMarcar])));
+    // Importante: abrir un tema NO lo marca como visto. El progreso se completa
+    // únicamente cuando el usuario baja (scroll vertical) hasta el final de cada apartado.
+    this.programarObservadorLectura();
+
+    if (desplazar) {
+      this.cerrarTemarioEnMovil();
     }
 
     if (idAnclaHijo) {
       this.submoduloAnclaActiva.set(idAnclaHijo);
-      setTimeout(() => this.desplazarHaciaApartado(idAnclaHijo), 60);
+      if (desplazar) {
+        setTimeout(() => this.desplazarHaciaApartado(idAnclaHijo), 90);
+      }
     } else {
       this.submoduloAnclaActiva.set(null);
-      setTimeout(() => this.areaContenidoRef?.nativeElement?.scrollTo({ top: 0, behavior: 'smooth' }), 20);
+      if (desplazar) {
+        this.desplazarAlInicioContenido();
+      }
     }
   }
 
@@ -325,6 +473,7 @@ export class AulaVirtual implements OnInit {
 
     if (yaEnPadre) {
       this.submoduloAnclaActiva.set(hijo.submoduloId);
+      this.cerrarTemarioEnMovil();
       this.desplazarHaciaApartado(hijo.submoduloId);
     } else {
       this.abrirSubmodulo(mod, subPadre, etiquetaPadre, idxMod, hijo.submoduloId);
@@ -340,6 +489,9 @@ export class AulaVirtual implements OnInit {
 
   abrirPracticaModulo(mod: Modulo, idxMod: number): void {
     if (!mod.moduloId) return;
+    this.detenerObservadorLectura();
+    this.cerrarTemarioEnMovil();
+    this.desplazarAlInicioContenido();
     this.vistaActiva.set('PRACTICA_MODULO');
     this.moduloSeleccionado.set(mod);
     this.indiceModuloSel.set(idxMod);
@@ -356,6 +508,9 @@ export class AulaVirtual implements OnInit {
   }
 
   abrirExamenFinal(): void {
+    this.detenerObservadorLectura();
+    this.cerrarTemarioEnMovil();
+    this.desplazarAlInicioContenido();
     this.vistaActiva.set('EXAMEN_FINAL');
     this.submoduloSeleccionado.set(null);
     this.submoduloAnclaActiva.set(null);
@@ -364,6 +519,9 @@ export class AulaVirtual implements OnInit {
   }
 
   abrirBancoFinal(moduloIdPreseleccionado: number | null = null): void {
+    this.detenerObservadorLectura();
+    this.cerrarTemarioEnMovil();
+    this.desplazarAlInicioContenido();
     this.vistaActiva.set('BANCO_FINAL');
     this.submoduloSeleccionado.set(null);
     this.submoduloAnclaActiva.set(null);
@@ -466,17 +624,217 @@ export class AulaVirtual implements OnInit {
     this.sincronizarHtmlEditor();
   }
 
-  insertarDisenoDosColumnas(): void {
-    const htmlCols =
-      '<div class="aula-dos-cols">' +
-      '<div class="aula-col-texto"><p>Escriba aquí su explicación detallada con texto justificado a la izquierda...</p></div>' +
-      '<div class="aula-col-media"><p style="color:#64748b;font-size:0.82rem;">(Haga clic aquí y use "Subir y Editar Img" o "Img Link" para colocar la imagen a la derecha)</p></div>' +
-      '</div><p><br></p>';
+  // =====================================================
+  // BLOQUES: TEXTO | IMAGEN (lado a lado) Y VIDEOS INCRUSTADOS (YOUTUBE / TIKTOK / INSTAGRAM)
+  // =====================================================
+
+  // Inserta un bloque completo como elemento de nivel superior del editor (debajo de donde está el cursor)
+  private insertarBloqueEnEditor(nodo: HTMLElement): void {
+    const editor = this.editorRicoRef?.nativeElement;
+    if (!editor) return;
 
     this.restaurarSeleccionEditor();
-    document.execCommand('insertHTML', false, htmlCols);
-    this.guardarSeleccionEditor();
+
+    const sel = window.getSelection();
+    let bloqueSuperior: Node | null = null;
+    if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+      let actual: Node | null = sel.anchorNode;
+      while (actual && actual.parentNode !== editor) {
+        actual = actual.parentNode;
+      }
+      bloqueSuperior = actual;
+    }
+
+    const parrafoSiguiente = document.createElement('p');
+    parrafoSiguiente.innerHTML = '<br>';
+
+    if (bloqueSuperior && bloqueSuperior.parentNode === editor) {
+      editor.insertBefore(nodo, bloqueSuperior.nextSibling);
+    } else {
+      editor.appendChild(nodo);
+    }
+    editor.insertBefore(parrafoSiguiente, nodo.nextSibling);
+
     this.sincronizarHtmlEditor();
+    setTimeout(() => nodo.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+  }
+
+  private construirPlaceholderImagenHtml(): string {
+    return (
+      '<div class="aula-media-vacio" contenteditable="false">' +
+      '<span>Imagen del bloque</span>' +
+      '<div class="d-flex flex-wrap justify-content-center gap-2">' +
+      '<span class="aula-media-accion" data-accion="subir">Subir imagen</span>' +
+      '<span class="aula-media-accion" data-accion="link">Pegar link</span>' +
+      '</div>' +
+      '</div>'
+    );
+  }
+
+  insertarTextoConImagen(lado: 'DER' | 'IZQ'): void {
+    this.guardarSeleccionEditor();
+
+    const contenedor = document.createElement('div');
+    contenedor.className = 'aula-dos-cols';
+
+    const colTexto = document.createElement('div');
+    colTexto.className = 'aula-col-texto';
+    colTexto.innerHTML = '<p>Escribe aquí tu texto…</p>';
+
+    const colMedia = document.createElement('div');
+    colMedia.className = 'aula-col-media';
+    colMedia.innerHTML = this.construirPlaceholderImagenHtml();
+
+    if (lado === 'DER') {
+      contenedor.append(colTexto, colMedia);
+    } else {
+      contenedor.append(colMedia, colTexto);
+    }
+
+    this.insertarBloqueEnEditor(contenedor);
+  }
+
+  alSubirImagenParaBloque(event: Event): void {
+    const inputEl = event.target as HTMLInputElement;
+    const file = inputEl.files?.[0];
+    if (!file || !this.bloqueMediaPendiente) {
+      inputEl.value = '';
+      return;
+    }
+    this.abrirEstudioConArchivo(file, 'BLOQUE_MEDIA');
+    inputEl.value = '';
+  }
+
+  private colocarImagenEnBloque(url: string): void {
+    const col = this.bloqueMediaPendiente;
+    if (!col) return;
+
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = 'Recurso visual del curso';
+    this.aplicarEstilosDimensionAImg(img, 100, 'center');
+
+    col.innerHTML = '';
+    col.appendChild(img);
+    this.bloqueMediaPendiente = null;
+    this.sincronizarHtmlEditor();
+  }
+
+  alternarBarraVideo(): void {
+    this.guardarSeleccionEditor();
+    this.errorVideoEditor.set('');
+    this.mostrarBarraVideo.update((v) => !v);
+  }
+
+  confirmarVideoDesdeBarra(): void {
+    const texto = (this.urlVideoEditor || '').trim();
+    if (!texto) {
+      this.errorVideoEditor.set('Pega primero el enlace del video.');
+      return;
+    }
+    if (this.insertarVideoDesdeUrl(texto)) {
+      this.urlVideoEditor = '';
+      this.mostrarBarraVideo.set(false);
+    }
+  }
+
+  // Reconoce enlaces de YouTube, TikTok e Instagram y los convierte a su URL de incrustación
+  analizarUrlVideo(textoUrl: string): VideoEmbedInfo | null {
+    const url = (textoUrl || '').trim();
+    if (!/^https?:\/\//i.test(url)) return null;
+
+    const yt =
+      url.match(/(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
+    if (yt) {
+      return {
+        plataforma: 'YOUTUBE',
+        embedUrl: `https://www.youtube.com/embed/${yt[1]}`,
+        vertical: /youtube\.com\/shorts\//i.test(url)
+      };
+    }
+
+    const tt = url.match(/tiktok\.com\/(?:@[\w.\-]+\/video|embed(?:\/v2)?)\/(\d{8,25})/i);
+    if (tt) {
+      return { plataforma: 'TIKTOK', embedUrl: `https://www.tiktok.com/embed/v2/${tt[1]}`, vertical: true };
+    }
+
+    const ig = url.match(/instagram\.com\/(?:[\w.\-]+\/)?(p|reel|reels|tv)\/([a-zA-Z0-9_-]+)/i);
+    if (ig) {
+      const tipo = ig[1].toLowerCase() === 'reels' ? 'reel' : ig[1].toLowerCase();
+      return { plataforma: 'INSTAGRAM', embedUrl: `https://www.instagram.com/${tipo}/${ig[2]}/embed`, vertical: true };
+    }
+
+    return null;
+  }
+
+  private esEnlaceCortoTiktok(url: string): boolean {
+    return /(?:vm|vt)\.tiktok\.com\//i.test(url) || /tiktok\.com\/t\//i.test(url);
+  }
+
+  private construirHtmlEmbed(info: VideoEmbedInfo): string {
+    const clase = `aula-video-embed${info.vertical ? ' vertical' : ''} ${info.plataforma.toLowerCase()}`;
+    return (
+      `<div class="${clase}" contenteditable="false" data-plataforma="${info.plataforma}">` +
+      `<iframe src="${info.embedUrl}" title="Video incrustado" loading="lazy" frameborder="0" scrolling="no" ` +
+      'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" ' +
+      'allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>' +
+      '</div>'
+    );
+  }
+
+  private insertarVideoDesdeUrl(url: string): boolean {
+    const info = this.analizarUrlVideo(url);
+    if (!info) {
+      this.errorVideoEditor.set(
+        this.esEnlaceCortoTiktok(url)
+          ? 'Los enlaces cortos de TikTok (vm.tiktok.com) no se pueden incrustar: abre el video en el navegador y copia el enlace largo (tiktok.com/@usuario/video/123…).'
+          : 'No reconozco ese enlace. Usa un enlace de video de YouTube, TikTok o Instagram (publicación o reel).'
+      );
+      return false;
+    }
+
+    this.errorVideoEditor.set('');
+    const plantilla = document.createElement('template');
+    plantilla.innerHTML = this.construirHtmlEmbed(info);
+    const nodo = plantilla.content.firstElementChild as HTMLElement | null;
+    if (!nodo) return false;
+
+    this.agregarBotonQuitarVideo(nodo);
+    this.insertarBloqueEnEditor(nodo);
+    return true;
+  }
+
+  private agregarBotonQuitarVideo(embed: HTMLElement): void {
+    if (embed.querySelector('.aula-video-quitar')) return;
+    const quitar = document.createElement('span');
+    quitar.className = 'aula-video-quitar';
+    quitar.setAttribute('contenteditable', 'false');
+    quitar.setAttribute('title', 'Quitar este video');
+    quitar.textContent = '✕';
+    embed.appendChild(quitar);
+  }
+
+  private decorarVideosEnEditor(): void {
+    this.editorRicoRef?.nativeElement
+      ?.querySelectorAll<HTMLElement>('.aula-video-embed')
+      .forEach((embed) => this.agregarBotonQuitarVideo(embed));
+  }
+
+  // Pegar un enlace de video en el editor lo convierte automáticamente en un video visible (estilo Moodle)
+  alPegarEnEditor(event: ClipboardEvent): void {
+    const texto = event.clipboardData?.getData('text/plain')?.trim() || '';
+    if (!texto || /\s/.test(texto) || !/^https?:\/\//i.test(texto)) return;
+
+    if (this.analizarUrlVideo(texto) || this.esEnlaceCortoTiktok(texto)) {
+      event.preventDefault();
+      this.guardarSeleccionEditor();
+      this.mostrarBarraVideo.set(false);
+      if (this.insertarVideoDesdeUrl(texto)) {
+        this.alertaError.set('');
+      } else {
+        this.alertaError.set(this.errorVideoEditor());
+      }
+    }
   }
 
   insertarImagenPorLinkEnTexto(): void {
@@ -551,6 +909,33 @@ export class AulaVirtual implements OnInit {
   alHacerClicEnEditor(event: MouseEvent): void {
     this.guardarSeleccionEditor();
     const target = event.target as HTMLElement;
+
+    // Botón ✕ para quitar un video incrustado
+    const quitarVideo = target?.closest?.('.aula-video-quitar');
+    if (quitarVideo) {
+      quitarVideo.closest('.aula-video-embed')?.remove();
+      this.sincronizarHtmlEditor();
+      return;
+    }
+
+    // Acciones del recuadro de imagen vacío del bloque «Texto | Imagen»
+    const accion = target?.closest?.('[data-accion]') as HTMLElement | null;
+    if (accion) {
+      const columna = accion.closest('.aula-col-media') as HTMLElement | null;
+      if (columna) {
+        this.bloqueMediaPendiente = columna;
+        if (accion.dataset['accion'] === 'subir') {
+          this.inputImgBloqueRef?.nativeElement.click();
+        } else {
+          const url = prompt('Pegue el link (URL) de la imagen:');
+          if (url && url.trim()) {
+            this.colocarImagenEnBloque(url.trim());
+          }
+        }
+        return;
+      }
+    }
+
     if (target && target.tagName === 'IMG') {
       this.seleccionarImagenDentroDeEditor(target as HTMLImageElement);
     } else {
@@ -663,7 +1048,7 @@ export class AulaVirtual implements OnInit {
     inputEl.value = '';
   }
 
-  private abrirEstudioConArchivo(file: File, destino: 'EDITOR' | 'DESTACADA'): void {
+  private abrirEstudioConArchivo(file: File, destino: 'EDITOR' | 'DESTACADA' | 'BLOQUE_MEDIA'): void {
     this.alertaError.set('');
     this.nombreArchivoOriginalImg = file.name || 'imagen_curso.png';
     this.mimeOriginalImg = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
@@ -881,6 +1266,8 @@ export class AulaVirtual implements OnInit {
 
               if (destino === 'DESTACADA') {
                 this.formSubmodulo.imagenUrl = adjunto.url;
+              } else if (destino === 'BLOQUE_MEDIA' && this.bloqueMediaPendiente) {
+                this.colocarImagenEnBloque(adjunto.url);
               } else if (destino === 'REEMPLAZAR_IMG_EDITOR' && this.imagenActivaEditor()) {
                 const imgExistente = this.imagenActivaEditor()!;
                 imgExistente.src = adjunto.url;
@@ -907,28 +1294,44 @@ export class AulaVirtual implements OnInit {
   }
 
   sincronizarHtmlEditor(): void {
-    if (this.editorRicoRef?.nativeElement) {
-      this.formSubmodulo.contenido = this.editorRicoRef.nativeElement.innerHTML;
-    }
+    const editor = this.editorRicoRef?.nativeElement;
+    if (!editor) return;
+
+    // Se guarda un HTML limpio: sin botones de edición, sin recuadros vacíos y sin marcas de selección
+    const copia = editor.cloneNode(true) as HTMLElement;
+    copia.querySelectorAll('.aula-video-quitar, .aula-media-vacio').forEach((el) => el.remove());
+    copia.querySelectorAll('img.img-activa-editor').forEach((el) => el.classList.remove('img-activa-editor'));
+    this.formSubmodulo.contenido = copia.innerHTML;
   }
 
   private cargarContenidoEnEditor(html: string): void {
     this.imagenActivaEditor.set(null);
+    this.mostrarBarraVideo.set(false);
+    this.errorVideoEditor.set('');
     setTimeout(() => {
       if (this.editorRicoRef?.nativeElement) {
         this.editorRicoRef.nativeElement.innerHTML = html || '';
+        this.decorarVideosEnEditor();
       }
     }, 0);
   }
 
   renderizarContenidoRico(contenido?: string): SafeHtml {
     if (!contenido) return '';
+    const enCache = this.cacheHtmlSeguro.get(contenido);
+    if (enCache) return enCache;
+
     const tieneEtiquetas = /<[a-z][\s\S]*>/i.test(contenido);
     const htmlBase = tieneEtiquetas ? contenido : contenido.replace(/\n/g, '<br>');
     const htmlSeguro = htmlBase
       .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
       .replace(/\son\w+="[^"]*"/gi, '');
-    return this.sanitizer.bypassSecurityTrustHtml(htmlSeguro);
+    const sanitizado = this.sanitizer.bypassSecurityTrustHtml(htmlSeguro);
+    if (this.cacheHtmlSeguro.size > 200) {
+      this.cacheHtmlSeguro.clear();
+    }
+    this.cacheHtmlSeguro.set(contenido, sanitizado);
+    return sanitizado;
   }
 
   // =====================================================
@@ -1042,6 +1445,8 @@ export class AulaVirtual implements OnInit {
     };
     this.mostrarFormModulo.set(true);
     this.mostrarFormSubmodulo.set(false);
+    this.cerrarTemarioEnMovil();
+    this.irAlConstructor('constructor-modulo', 'input-titulo-modulo');
   }
 
   iniciarEdicionModulo(mod: Modulo, event: Event): void {
@@ -1057,6 +1462,8 @@ export class AulaVirtual implements OnInit {
     };
     this.mostrarFormModulo.set(true);
     this.mostrarFormSubmodulo.set(false);
+    this.cerrarTemarioEnMovil();
+    this.irAlConstructor('constructor-modulo', 'input-titulo-modulo');
   }
 
   guardarModulo(): void {
@@ -1080,6 +1487,7 @@ export class AulaVirtual implements OnInit {
           this.modulosAbiertos.update((ab) => ({ ...ab, [guardado.moduloId!]: true }));
         }
         this.cargarEstructuraCurso(false);
+        this.desplazarAlInicioContenido();
       },
       error: (err) => this.alertaError.set(err.error?.message || 'No se pudo guardar el módulo.')
     });
@@ -1114,7 +1522,7 @@ export class AulaVirtual implements OnInit {
       next: () => {
         this.alertaExito.set('Módulo eliminado del temario.');
         this.vistaActiva.set('INTRODUCCION');
-        this.cargarEstructuraCurso(false);
+        this.cargarEstructuraCurso(true);
       }
     });
   }
@@ -1122,6 +1530,9 @@ export class AulaVirtual implements OnInit {
   iniciarNuevoSubmodulo(mod: Modulo, event?: Event, padreSub?: Submodulo): void {
     if (event) event.stopPropagation();
     this.alertaError.set('');
+    if (mod.moduloId) {
+      this.modulosAbiertos.update((ab) => ({ ...ab, [mod.moduloId!]: true }));
+    }
     this.moduloPadreParaSub.set(mod);
     this.submoduloPadreParaSub.set(padreSub || null);
     this.editandoSubmoduloId.set(null);
@@ -1136,7 +1547,8 @@ export class AulaVirtual implements OnInit {
     this.mostrarFormSubmodulo.set(true);
     this.mostrarFormModulo.set(false);
     this.cargarContenidoEnEditor('');
-    setTimeout(() => this.areaContenidoRef?.nativeElement?.scrollTo({ top: 0, behavior: 'smooth' }), 30);
+    this.cerrarTemarioEnMovil();
+    this.irAlConstructor('constructor-submodulo', 'input-titulo-submodulo');
   }
 
   iniciarEdicionSubmodulo(mod: Modulo, sub: Submodulo): void {
@@ -1144,19 +1556,35 @@ export class AulaVirtual implements OnInit {
     this.moduloPadreParaSub.set(mod);
     this.submoduloPadreParaSub.set(null);
     this.editandoSubmoduloId.set(sub.submoduloId!);
+
+    // Contenido antiguo: el video y la imagen destacada pasan a estar DENTRO del editor,
+    // para que todo se edite en un solo cuadro (estilo Moodle).
+    let contenidoUnificado = sub.contenido || '';
+    const infoVideoPrevio = sub.videoUrl ? this.analizarUrlVideo(sub.videoUrl) : null;
+    if (infoVideoPrevio) {
+      contenidoUnificado = this.construirHtmlEmbed(infoVideoPrevio) + '<p><br></p>' + contenidoUnificado;
+    }
+    if (sub.imagenUrl) {
+      const urlImg = sub.imagenUrl.replace(/"/g, '&quot;');
+      contenidoUnificado +=
+        `<p><img src="${urlImg}" alt="Imagen del tema" data-align="center" data-width="100" ` +
+        'style="width:100%;max-width:100%;height:auto;border-radius:8px;display:block;margin:0.65rem auto;"></p>';
+    }
+
     this.formSubmodulo = {
       submoduloPadreId: sub.submoduloPadreId || null,
       orden: sub.orden,
       titulo: sub.titulo,
-      contenido: sub.contenido || '',
-      imagenUrl: sub.imagenUrl || '',
-      videoUrl: sub.videoUrl || '',
+      contenido: contenidoUnificado,
+      imagenUrl: '',
+      videoUrl: infoVideoPrevio ? '' : sub.videoUrl || '',
       archivosAdjuntos: [...(sub.archivosAdjuntos || [])]
     };
     this.mostrarFormSubmodulo.set(true);
     this.mostrarFormModulo.set(false);
     this.cargarContenidoEnEditor(this.formSubmodulo.contenido || '');
-    setTimeout(() => this.areaContenidoRef?.nativeElement?.scrollTo({ top: 0, behavior: 'smooth' }), 30);
+    this.cerrarTemarioEnMovil();
+    this.irAlConstructor('constructor-submodulo', 'input-titulo-submodulo');
   }
 
   guardarSubmodulo(): void {
@@ -1242,13 +1670,14 @@ export class AulaVirtual implements OnInit {
               if (pasoPadre?.submodulo) {
                 this.submoduloSeleccionado.set(pasoPadre.submodulo);
                 this.moduloSeleccionado.set(pasoPadre.modulo);
+                this.programarObservadorLectura();
               }
             }
           });
         } else {
           this.submoduloSeleccionado.set(null);
           this.vistaActiva.set('INTRODUCCION');
-          this.cargarEstructuraCurso(false);
+          this.cargarEstructuraCurso(true);
         }
       }
     });

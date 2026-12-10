@@ -1,7 +1,9 @@
-import { Component, HostListener, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { ApiService } from '../../services/api.service';
 
@@ -15,8 +17,13 @@ import { ApiService } from '../../services/api.service';
 export class AdminLayout {
   public authService = inject(AuthService);
   private apiService = inject(ApiService);
+  private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
 
   menuPerfilAbierto = signal(false);
+  menuMovilAbierto = signal(false);
+  sidebarColapsado = signal(false);
+  rutaActual = signal(this.router.url);
 
   modalMiClaveAbierto = signal(false);
   guardandoMiClave = signal(false);
@@ -26,6 +33,19 @@ export class AdminLayout {
   confirmarPasswordInput = '';
   mensajeMiClave = signal('');
   errorMiClave = signal('');
+
+  constructor() {
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((e) => {
+        this.rutaActual.set(e.urlAfterRedirects || e.url);
+        this.menuMovilAbierto.set(false);
+        this.menuPerfilAbierto.set(false);
+      });
+  }
 
   @HostListener('document:click')
   cerrarMenuAlHacerClicFuera(): void {
@@ -39,6 +59,31 @@ export class AdminLayout {
     this.menuPerfilAbierto.update((v) => !v);
   }
 
+  alternarSidebarColapsado(): void {
+    this.sidebarColapsado.update((v) => !v);
+  }
+
+  obtenerNombreSeccionActiva(): string {
+    const url = this.rutaActual();
+    if (url.includes('/quiz-vivo')) {
+      return 'Quiz en Vivo';
+    }
+    if (url.includes('/evaluaciones')) {
+      return 'Evaluaciones';
+    }
+    if (url.includes('/perfiles')) {
+      return this.authService.hasRole('ADMIN') ? 'Usuarios y Grupos' : 'Mis Alumnos y Grupos';
+    }
+    return 'Capacitaciones';
+  }
+
+  obtenerEtiquetaRol(rol?: string): string {
+    if (rol === 'ADMIN') return 'Administrador';
+    if (rol === 'CREADOR') return 'Creador';
+    if (rol === 'ALUMNO') return 'Alumno';
+    return rol || 'Usuario';
+  }
+
   obtenerIniciales(nombre?: string): string {
     if (!nombre) return 'US';
     const partes = nombre.trim().split(/\s+/);
@@ -48,6 +93,7 @@ export class AdminLayout {
 
   abrirModalMiClave(): void {
     this.menuPerfilAbierto.set(false);
+    this.menuMovilAbierto.set(false);
     this.passwordActualInput = '';
     this.nuevaPasswordInput = '';
     this.confirmarPasswordInput = '';
@@ -64,6 +110,7 @@ export class AdminLayout {
 
   cerrarSesion(): void {
     this.menuPerfilAbierto.set(false);
+    this.menuMovilAbierto.set(false);
     this.authService.logout();
   }
 
