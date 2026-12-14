@@ -12,6 +12,7 @@ import {
   EvaluacionRequest,
   EvaluacionResponse,
   PerfilUsuario,
+  EmpresaPlanilla,
   CambioPasswordRequest,
   GrupoRequest,
   GrupoEstudio,
@@ -66,8 +67,23 @@ export class ApiService {
     return this.http.put<Capacitacion>(`${this.baseUrl}/capacitaciones/${id}`, data);
   }
 
+  programarFechasCapacitacion(
+    id: number,
+    fechaInicio: string | null,
+    fechaFin: string | null
+  ): Observable<Capacitacion> {
+    return this.http.put<Capacitacion>(`${this.baseUrl}/capacitaciones/${id}/fechas`, {
+      fechaInicio,
+      fechaFin
+    });
+  }
+
   eliminarCapacitacion(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/capacitaciones/${id}`);
+  }
+
+  duplicarCapacitacion(id: number): Observable<Capacitacion> {
+    return this.http.post<Capacitacion>(`${this.baseUrl}/capacitaciones/${id}/duplicar`, null);
   }
 
   // ==========================================
@@ -198,6 +214,29 @@ export class ApiService {
   // ==========================================
   listarGrupos(): Observable<GrupoEstudio[]> {
     return this.http.get<GrupoEstudio[]>(`${this.baseUrl}/grupos`);
+  }
+
+  // ==========================================
+  // 6. CATÁLOGO MAESTRO DE PLANILLAS (/api/v1/planillas)
+  // ==========================================
+  listarPlanillas(): Observable<EmpresaPlanilla[]> {
+    return this.http.get<EmpresaPlanilla[]>(`${this.baseUrl}/planillas`);
+  }
+
+  listarPlanillasPublico(): Observable<EmpresaPlanilla[]> {
+    return this.http.get<EmpresaPlanilla[]>(`${this.baseUrl}/planillas/public`);
+  }
+
+  crearPlanilla(data: EmpresaPlanilla): Observable<EmpresaPlanilla> {
+    return this.http.post<EmpresaPlanilla>(`${this.baseUrl}/planillas`, data);
+  }
+
+  actualizarPlanilla(id: number, data: EmpresaPlanilla): Observable<EmpresaPlanilla> {
+    return this.http.put<EmpresaPlanilla>(`${this.baseUrl}/planillas/${id}`, data);
+  }
+
+  eliminarPlanilla(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/planillas/${id}`);
   }
 
   crearGrupo(data: GrupoRequest): Observable<GrupoEstudio> {

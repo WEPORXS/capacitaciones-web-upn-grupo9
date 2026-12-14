@@ -1,0 +1,368 @@
+<div class="cal-page">
+  <!-- Encabezado Minimalista -->
+  <header class="cal-header">
+    <div>
+      <h1 class="cal-title">Calendario de Capacitaciones</h1>
+      <p class="cal-subtitle">
+        @if (puedeGestionar()) {
+          Programa la fecha y hora de inicio y fin de cada capacitación para tus grupos.
+        } @else {
+          Consulta las fechas y horarios programados de tus capacitaciones asignadas.
+        }
+      </p>
+    </div>
+
+    <div class="cal-header-actions">
+      <button type="button" class="cal-btn-ghost" (click)="irAHoy()">Hoy</button>
+      @if (puedeGestionar()) {
+        <button type="button" class="cal-btn-dark" (click)="abrirModalProgramar()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <span>Programar fecha</span>
+        </button>
+      }
+    </div>
+  </header>
+
+  <!-- Alertas de estado -->
+  @if (exitoMensaje()) {
+    <div class="cal-alert cal-alert-success">
+      <span>{{ exitoMensaje() }}</span>
+      <button type="button" class="cal-alert-close" (click)="exitoMensaje.set('')" aria-label="Cerrar aviso">×</button>
+    </div>
+  }
+  @if (errorMensaje()) {
+    <div class="cal-alert cal-alert-danger">
+      <span>{{ errorMensaje() }}</span>
+      <button type="button" class="cal-alert-close" (click)="errorMensaje.set('')" aria-label="Cerrar error">×</button>
+    </div>
+  }
+
+  <!-- KPIs de Contraste (Estilo miaula.pe) -->
+  <section class="cal-kpi-grid" aria-label="Resumen de programación">
+    <div class="cal-kpi-card cal-kpi-dark">
+      <span class="cal-kpi-label">En curso ahora</span>
+      <strong class="cal-kpi-value">{{ kpiEnCurso() }}</strong>
+      <span class="cal-kpi-hint">Activas según fecha y hora</span>
+    </div>
+    <div class="cal-kpi-card">
+      <span class="cal-kpi-label">Próximas</span>
+      <strong class="cal-kpi-value">{{ kpiProximas() }}</strong>
+      <span class="cal-kpi-hint">Programadas por iniciar</span>
+    </div>
+    <div class="cal-kpi-card">
+      <span class="cal-kpi-label">Sin fecha</span>
+      <strong class="cal-kpi-value">{{ kpiSinFecha() }}</strong>
+      <span class="cal-kpi-hint">Disponibles siempre</span>
+    </div>
+    <div class="cal-kpi-card">
+      <span class="cal-kpi-label">Finalizadas</span>
+      <strong class="cal-kpi-value">{{ kpiFinalizadas() }}</strong>
+      <span class="cal-kpi-hint">Periodo culminado</span>
+    </div>
+  </section>
+
+  <!-- Píldoras de filtro -->
+  <div class="cal-filters" role="tablist" aria-label="Filtrar capacitaciones por estado">
+    <button type="button" class="cal-pill" [class.active]="filtroEstado() === 'TODAS'" (click)="filtroEstado.set('TODAS')">
+      Todas ({{ capacitaciones().length }})
+    </button>
+    <button type="button" class="cal-pill" [class.active]="filtroEstado() === 'EN_CURSO'" (click)="filtroEstado.set('EN_CURSO')">
+      En curso ({{ kpiEnCurso() }})
+    </button>
+    <button type="button" class="cal-pill" [class.active]="filtroEstado() === 'PROXIMA'" (click)="filtroEstado.set('PROXIMA')">
+      Próximas ({{ kpiProximas() }})
+    </button>
+    <button type="button" class="cal-pill" [class.active]="filtroEstado() === 'FINALIZADA'" (click)="filtroEstado.set('FINALIZADA')">
+      Finalizadas ({{ kpiFinalizadas() }})
+    </button>
+    <button type="button" class="cal-pill" [class.active]="filtroEstado() === 'SIN_FECHA'" (click)="filtroEstado.set('SIN_FECHA')">
+      Sin fecha ({{ kpiSinFecha() }})
+    </button>
+  </div>
+
+  @if (cargando()) {
+    <div class="cal-card cal-empty-state">
+      <p class="mb-0">Cargando calendario...</p>
+    </div>
+  } @else {
+    <!-- Layout Principal: Grilla Mensual + Panel Lateral de Agenda -->
+    <div class="cal-workspace">
+      <!-- Grilla del Calendario -->
+      <section class="cal-card cal-grid-card" aria-label="Calendario mensual">
+        <div class="cal-month-bar">
+          <button type="button" class="cal-icon-btn" (click)="mesAnterior()" aria-label="Mes anterior">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+          </button>
+
+          <h2 class="cal-month-title">{{ tituloMes() }}</h2>
+
+          <button type="button" class="cal-icon-btn" (click)="mesSiguiente()" aria-label="Mes siguiente">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="cal-weekdays">
+          @for (dia of diasSemana; track dia) {
+            <div class="cal-weekday">{{ dia }}</div>
+          }
+        </div>
+
+        <div class="cal-days-grid">
+          @for (celda of celdasMes(); track celda.clave) {
+            <button type="button"
+                    class="cal-day-cell"
+                    [class.is-outside]="!celda.esMesActual"
+                    [class.is-today]="celda.esHoy"
+                    [class.is-selected]="celda.clave === diaSeleccionadoClave()"
+                    (click)="seleccionarDia(celda)">
+              <div class="cal-day-top">
+                <span class="cal-day-num">{{ celda.diaNumero }}</span>
+                @if (celda.eventos.length > 0) {
+                  <span class="cal-day-count d-md-none">{{ celda.eventos.length }}</span>
+                }
+              </div>
+
+              <!-- Eventos visibles en escritorio -->
+              <div class="cal-day-events d-none d-md-flex">
+                @for (ev of celda.eventos.slice(0, 2); track ev.capacitacionId) {
+                  <span class="cal-event-chip"
+                        [class.chip-en-curso]="obtenerEstadoVigencia(ev) === 'EN_CURSO'"
+                        [class.chip-proxima]="obtenerEstadoVigencia(ev) === 'PROXIMA'"
+                        [class.chip-finalizada]="obtenerEstadoVigencia(ev) === 'FINALIZADA'"
+                        [title]="ev.codigo + ' — ' + ev.titulo">
+                    <span class="cal-event-dot"></span>
+                    <span class="cal-event-text">{{ ev.titulo }}</span>
+                  </span>
+                }
+                @if (celda.eventos.length > 2) {
+                  <span class="cal-more-chip">+{{ celda.eventos.length - 2 }} más</span>
+                }
+              </div>
+
+              <!-- Puntos indicadores en móvil -->
+              @if (celda.eventos.length > 0) {
+                <div class="cal-mobile-dots d-flex d-md-none">
+                  @for (ev of celda.eventos.slice(0, 3); track ev.capacitacionId) {
+                    <span class="cal-dot-mini"
+                          [class.dot-en-curso]="obtenerEstadoVigencia(ev) === 'EN_CURSO'"
+                          [class.dot-proxima]="obtenerEstadoVigencia(ev) === 'PROXIMA'"
+                          [class.dot-finalizada]="obtenerEstadoVigencia(ev) === 'FINALIZADA'"></span>
+                  }
+                </div>
+              }
+            </button>
+          }
+        </div>
+      </section>
+
+      <!-- Panel Lateral: Agenda del día + Sin programar -->
+      <aside class="cal-side-panel">
+        <!-- Agenda del día seleccionado -->
+        <section class="cal-card cal-agenda-card">
+          <div class="cal-side-header">
+            <div>
+              <span class="cal-side-kicker">Agenda del día</span>
+              <h3 class="cal-side-title">{{ etiquetaDiaSeleccionado() }}</h3>
+            </div>
+            @if (puedeGestionar()) {
+              <button type="button"
+                      class="cal-btn-sm-ghost"
+                      title="Programar una capacitación en esta fecha"
+                      (click)="abrirModalProgramar(undefined, diaSeleccionadoClave())">
+                + Agregar
+              </button>
+            }
+          </div>
+
+          @if (eventosDiaSeleccionado().length === 0) {
+            <div class="cal-agenda-empty">
+              <p class="mb-2">No hay capacitaciones programadas para este día.</p>
+              @if (puedeGestionar()) {
+                <button type="button"
+                        class="cal-btn-sm-dark"
+                        (click)="abrirModalProgramar(undefined, diaSeleccionadoClave())">
+                  Programar capacitación aquí
+                </button>
+              }
+            </div>
+          } @else {
+            <div class="cal-agenda-list">
+              @for (cap of eventosDiaSeleccionado(); track cap.capacitacionId) {
+                @let estado = obtenerEstadoVigencia(cap);
+                <article class="cal-agenda-item">
+                  <div class="cal-agenda-item-top">
+                    <span class="cal-code-badge">{{ cap.codigo }}</span>
+                    <span class="cal-status-badge"
+                          [class.st-en-curso]="estado === 'EN_CURSO'"
+                          [class.st-proxima]="estado === 'PROXIMA'"
+                          [class.st-finalizada]="estado === 'FINALIZADA'">
+                      {{ obtenerEtiquetaEstado(estado) }}
+                    </span>
+                  </div>
+
+                  <h4 class="cal-agenda-item-title">{{ cap.titulo }}</h4>
+                  <p class="cal-agenda-item-time">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10"/>
+                      <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                    <span>{{ formatearRangoCorto(cap) }}</span>
+                  </p>
+
+                  @if (cap.nombresGrupos && cap.nombresGrupos.length > 0) {
+                    <div class="cal-agenda-groups">
+                      @for (grupo of cap.nombresGrupos; track grupo) {
+                        <span class="cal-group-tag">{{ grupo }}</span>
+                      }
+                    </div>
+                  }
+
+                  <div class="cal-agenda-item-actions">
+                    <a routerLink="/capacitaciones" class="cal-link-action">Ver curso</a>
+                    @if (puedeGestionar()) {
+                      <button type="button" class="cal-btn-sm-ghost" (click)="abrirModalProgramar(cap)">
+                        Editar fechas
+                      </button>
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </section>
+
+        <!-- Lista de capacitaciones sin fecha (para que ADMIN/CREADOR las programe en 1 clic) -->
+        @if (puedeGestionar() && capacitacionesSinFecha().length > 0) {
+          <section class="cal-card cal-unscheduled-card">
+            <div class="cal-side-header">
+              <div>
+                <span class="cal-side-kicker">Sin programar</span>
+                <h3 class="cal-side-title">Disponibles siempre ({{ capacitacionesSinFecha().length }})</h3>
+              </div>
+            </div>
+
+            <div class="cal-unscheduled-list">
+              @for (cap of capacitacionesSinFecha(); track cap.capacitacionId) {
+                <div class="cal-unscheduled-row">
+                  <div class="cal-unscheduled-info">
+                    <span class="cal-code-mini">{{ cap.codigo }}</span>
+                    <span class="cal-unscheduled-name" [title]="cap.titulo">{{ cap.titulo }}</span>
+                  </div>
+                  <button type="button"
+                          class="cal-btn-sm-ghost"
+                          (click)="abrirModalProgramar(cap, diaSeleccionadoClave())">
+                    Asignar fecha
+                  </button>
+                </div>
+              }
+            </div>
+          </section>
+        }
+      </aside>
+    </div>
+  }
+</div>
+
+<!-- Modal para Programar Fecha de Inicio y Fin -->
+@if (modalAbierto()) {
+  <div class="cal-modal-backdrop" (click)="cerrarModal()">
+    <div class="cal-modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="modalProgramarTitulo">
+      <div class="cal-modal-header">
+        <div>
+          <h3 id="modalProgramarTitulo" class="cal-modal-title">Programar capacitación</h3>
+          <p class="cal-modal-sub">Define cuándo empieza y cuándo termina esta capacitación.</p>
+        </div>
+        <button type="button" class="cal-icon-btn" (click)="cerrarModal()" aria-label="Cerrar modal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="cal-modal-body">
+        @if (errorModal()) {
+          <div class="cal-alert cal-alert-danger mb-3">
+            <span>{{ errorModal() }}</span>
+          </div>
+        }
+
+        <div class="cal-field">
+          <label class="cal-label" for="selectCapCalendario">Capacitación *</label>
+          <div class="cal-select-wrap">
+            <select id="selectCapCalendario"
+                    class="cal-select"
+                    [ngModel]="capacitacionSeleccionadaId()"
+                    (ngModelChange)="alCambiarCapacitacionEnModal($event)">
+              <option [ngValue]="null" disabled>Seleccione una capacitación...</option>
+              @for (cap of capacitaciones(); track cap.capacitacionId) {
+                <option [ngValue]="cap.capacitacionId">
+                  {{ cap.codigo }} — {{ cap.titulo }}
+                </option>
+              }
+            </select>
+            <svg class="cal-select-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="cal-dates-row">
+          <div class="cal-field">
+            <label class="cal-label" for="inputFechaInicio">Fecha y hora de inicio</label>
+            <input id="inputFechaInicio"
+                   type="datetime-local"
+                   class="cal-input"
+                   [ngModel]="fechaInicioInput()"
+                   (ngModelChange)="fechaInicioInput.set($event)" />
+          </div>
+
+          <div class="cal-field">
+            <label class="cal-label" for="inputFechaFin">Fecha y hora de fin</label>
+            <input id="inputFechaFin"
+                   type="datetime-local"
+                   class="cal-input"
+                   [ngModel]="fechaFinInput()"
+                   (ngModelChange)="fechaFinInput.set($event)" />
+          </div>
+        </div>
+
+        <!-- Accesos rápidos de duración -->
+        <div class="cal-quick-durations">
+          <span class="cal-quick-label">Duración rápida desde el inicio:</span>
+          <div class="cal-quick-pills">
+            <button type="button" class="cal-quick-btn" (click)="aplicarDuracionRapida(15)">+15 min</button>
+            <button type="button" class="cal-quick-btn" (click)="aplicarDuracionRapida(30)">+30 min</button>
+            <button type="button" class="cal-quick-btn" (click)="aplicarDuracionRapida(60)">+1 hora</button>
+            <button type="button" class="cal-quick-btn" (click)="aplicarDuracionRapida(1440)">+1 día</button>
+            <button type="button" class="cal-quick-btn" (click)="aplicarDuracionRapida(10080)">+1 semana</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cal-modal-footer">
+        <button type="button"
+                class="cal-btn-link-muted"
+                [disabled]="guardando()"
+                (click)="limpiarFechasModal()">
+          Quitar fechas
+        </button>
+        <div class="cal-modal-footer-right">
+          <button type="button" class="cal-btn-ghost" [disabled]="guardando()" (click)="cerrarModal()">
+            Cancelar
+          </button>
+          <button type="button" class="cal-btn-dark" [disabled]="guardando()" (click)="guardarProgramacion()">
+            {{ guardando() ? 'Guardando...' : 'Guardar fechas' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

@@ -52,6 +52,7 @@ export class QuizVivo implements OnInit, OnDestroy {
   formPregunta: QuizPregunta = this.crearFormularioVacio(0);
 
   // Sala en vivo (proyector)
+  nombreTurnoInput = '';
   sesionActiva = signal<QuizEstadoVivo | null>(null);
   wsConectado = signal(false);
   qrDataUrl = signal<string>('');
@@ -283,9 +284,10 @@ export class QuizVivo implements OnInit, OnDestroy {
 
     this.procesandoAccionVivo.set(true);
     this.mensajeError.set('');
-    this.quizApi.crearSesion(capId).subscribe({
+    this.quizApi.crearSesion(capId, this.nombreTurnoInput).subscribe({
       next: (estado) => {
         this.procesandoAccionVivo.set(false);
+        this.nombreTurnoInput = '';
         this.aplicarEstadoVivo(estado);
         this.generarQrSala(estado.pin);
         this.quizWs.conectar(
@@ -555,6 +557,7 @@ export class QuizVivo implements OnInit, OnDestroy {
     <div>
       <div class="brand">SHOHÍN · CapacitaLab — Reporte de Quiz en Vivo</div>
       <div class="sub">${escapar(rep.capacitacionCodigo)} · ${escapar(rep.capacitacionTitulo)}</div>
+      ${rep.nombreTurno ? `<div class="sub" style="color:#0f172a;font-weight:700;margin-top:4px;">Turno / Grupo: ${escapar(rep.nombreTurno)}</div>` : ''}
     </div>
     <div style="text-align:right; font-size:12px;">
       <div><strong>PIN:</strong> ${escapar(rep.pin)}</div>
@@ -583,6 +586,94 @@ export class QuizVivo implements OnInit, OnDestroy {
 </html>`;
 
     const ventana = window.open('', '_blank', 'width=920,height=700');
+    if (!ventana) return;
+    ventana.document.open();
+    ventana.document.write(html);
+    ventana.document.close();
+    ventana.focus();
+    setTimeout(() => ventana.print(), 250);
+  }
+
+  imprimirActaSstSunafil(rep: QuizReporteSesion): void {
+    const esc = (txt?: string | null) =>
+      (txt || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    const fecha = rep.fechaCreacion ? new Date(rep.fechaCreacion).toLocaleString('es-PE') : '-';
+    const filas = rep.ranking
+      .map(
+        (r) => `
+        <tr>
+          <td style="text-align:center;">${r.posicion}</td>
+          <td>${esc(r.nombreCompleto)}</td>
+          <td style="text-align:center;"><strong>${r.aciertos} / ${rep.totalPreguntas}</strong></td>
+          <td style="text-align:center;"><strong>${r.puntajeTotal} pts</strong></td>
+          <td style="text-align:center;">${(r.tiempoPromedioMs / 1000).toFixed(2)} s</td>
+          <td style="width:90px;"></td>
+        </tr>`
+      )
+      .join('');
+
+    const html = `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Acta SST (SUNAFIL) - Quiz en Vivo PIN ${esc(rep.pin)}</title>
+  <style>
+    body { font-family: Arial, sans-serif; color: #0f172a; margin: 22px; font-size: 11px; }
+    .box { border: 2px solid #0f172a; margin-bottom: 14px; }
+    .top { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #f8fafc; border-bottom: 1px solid #0f172a; }
+    .t { font-size: 14px; font-weight: 800; text-transform: uppercase; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); }
+    .cell { padding: 7px 12px; border-bottom: 1px solid #cbd5e1; border-right: 1px solid #cbd5e1; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border: 1px solid #334155; padding: 6px 7px; text-align: left; }
+    th { background: #f1f5f9; font-weight: 700; }
+    .firmas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 40px; margin-top: 44px; }
+    .fbox { border-top: 1px solid #0f172a; padding-top: 6px; text-align: center; }
+    @media print { body { margin: 10px; } }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="top">
+      <div>
+        <div class="t">Registro de Evaluación Interactiva (Quiz en Vivo) — SST</div>
+        <div style="font-size:10px;color:#475569;">Referencia normativa: Ley N.º 29783 · D.S. N.º 005-2012-TR · R.M. N.º 050-2013-TR (Perú)</div>
+      </div>
+      <div style="text-align:right;"><strong>SHOHÍN S.A.</strong><br/><span>PIN: ${esc(rep.pin)}</span></div>
+    </div>
+    <div class="grid">
+      <div class="cell"><strong>Razón Social:</strong> SHOHÍN S.A.</div>
+      <div class="cell"><strong>Fecha y Hora:</strong> ${esc(fecha)}</div>
+      <div class="cell"><strong>Capacitación:</strong> ${esc(rep.capacitacionCodigo)} — ${esc(rep.capacitacionTitulo)}</div>
+      <div class="cell"><strong>Turno / Grupo:</strong> ${esc(rep.nombreTurno || 'Sesión general')}</div>
+      <div class="cell"><strong>Total Participantes:</strong> ${rep.totalParticipantes}</div>
+      <div class="cell"><strong>Acierto Global:</strong> ${rep.porcentajeAciertoGlobal}% (${rep.totalPreguntas} preguntas)</div>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:32px;text-align:center;">#</th>
+        <th>Apellidos y Nombres del Participante</th>
+        <th style="text-align:center;">Aciertos</th>
+        <th style="text-align:center;">Puntaje</th>
+        <th style="text-align:center;">Tiempo Prom.</th>
+        <th>Observación</th>
+      </tr>
+    </thead>
+    <tbody>${filas || '<tr><td colspan="6" style="text-align:center;">Sin participantes registrados.</td></tr>'}</tbody>
+  </table>
+
+  <div class="firmas">
+    <div class="fbox"><strong>Capacitador / Instructor</strong><br/>Nombre y Firma</div>
+    <div class="fbox"><strong>Responsable de SST / RR.HH.</strong><br/>V.° B.° y Sello</div>
+  </div>
+</body>
+</html>`;
+
+    const ventana = window.open('', '_blank', 'width=960,height=720');
     if (!ventana) return;
     ventana.document.open();
     ventana.document.write(html);

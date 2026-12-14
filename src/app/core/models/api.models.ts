@@ -36,6 +36,8 @@ export interface Capacitacion {
   nombreCreador?: string;
   grupoIds?: number[];
   nombresGrupos?: string[];
+  fechaInicio?: string | null;
+  fechaFin?: string | null;
 }
 
 export interface ArchivoAdjunto {
@@ -139,12 +141,21 @@ export interface EvaluacionResponse {
   alumnoId: number;
   nombreAlumno: string;
   emailAlumno?: string;
+  planillaAlumno?: string;
   totalPreguntas?: number;
   aciertos?: number;
   puntaje: number;
   notaMinimaRequerida: number;
   aprobado: boolean;
   fechaEvaluacion: string;
+}
+
+export interface EmpresaPlanilla {
+  planillaId?: number;
+  razonSocial: string;
+  ruc?: string | null;
+  direccion?: string | null;
+  activo?: boolean;
 }
 
 export interface PerfilUsuario {
@@ -154,6 +165,11 @@ export interface PerfilUsuario {
   password?: string;
   rol: string;
   activo?: boolean;
+  dni?: string;
+  area?: string;
+  planillaId?: number | null;
+  planilla?: string;
+  planillaRuc?: string;
   creadoPorId?: number;
   creadoPorNombre?: string;
   nombresGrupos?: string[];

@@ -32,6 +32,17 @@
             <span>Grupos reutilizables</span>
             <span class="saas-tab-count">{{ grupos().length }}</span>
           </button>
+
+          @if (esAdmin()) {
+            <button type="button"
+                    class="saas-tab-btn"
+                    [class.active]="pestanaActiva() === 'PLANILLAS'"
+                    (click)="cambiarPestana('PLANILLAS')">
+              <i class="bi bi-building"></i>
+              <span>Planillas (Empresas)</span>
+              <span class="saas-tab-count">{{ planillas().length }}</span>
+            </button>
+          }
         </div>
       </div>
 
@@ -40,6 +51,8 @@
         <i class="bi bi-plus-lg"></i>
         @if (pestanaActiva() === 'USUARIOS') {
           {{ esAdmin() ? 'Nuevo Usuario' : 'Nuevo Alumno' }}
+        } @else if (pestanaActiva() === 'PLANILLAS') {
+          Nueva Planilla
         } @else {
           Nuevo Grupo
         }
@@ -355,6 +368,57 @@
             </div>
           }
         }
+
+        <!-- VISTA 3: CATÁLOGO MAESTRO DE EMPRESAS / PLANILLAS (SOLO ADMIN) -->
+        @if (pestanaActiva() === 'PLANILLAS' && esAdmin()) {
+          <div class="saas-directory-card">
+            <div class="saas-card-topbar">
+              <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-building text-secondary"></i>
+                <span class="fw-semibold" style="color: #0f172a; font-size: 0.92rem;">
+                  Empresas / Planillas (Catálogo Maestro SUNAFIL)
+                </span>
+                <span class="saas-count-pill">{{ planillas().length }}</span>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-hover mb-0 align-middle">
+                <thead>
+                  <tr>
+                    <th>Razón Social</th>
+                    <th>RUC</th>
+                    <th>Dirección</th>
+                    <th class="text-end">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (pl of planillas(); track pl.planillaId) {
+                    <tr>
+                      <td class="fw-semibold" style="color: #0f172a;">{{ pl.razonSocial }}</td>
+                      <td>{{ pl.ruc || 'Sin RUC registrado' }}</td>
+                      <td class="text-muted small">{{ pl.direccion || '—' }}</td>
+                      <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                          <button type="button" class="icon-action-btn" title="Editar empresa" (click)="iniciarEdicionPlanilla(pl)">
+                            <i class="bi bi-pencil"></i>
+                          </button>
+                          <button type="button" class="icon-action-btn danger" title="Desactivar empresa" (click)="eliminarPlanilla(pl)">
+                            <i class="bi bi-trash"></i>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="4" class="text-center py-4 text-muted small">Sin empresas registradas aún.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
       </div>
 
       <!-- ========================================================= -->
@@ -410,6 +474,35 @@
                     }
                   </div>
                 }
+              </div>
+
+              <div class="mb-3">
+                <label for="planillaPerfil" class="saas-field-label">Planilla / Razón Social</label>
+                <select id="planillaPerfil" class="form-select saas-input" [formField]="formularioPerfil.planilla">
+                  <option value="">-- Sin planilla asignada --</option>
+                  @for (pl of planillas(); track pl.planillaId) {
+                    <option [value]="pl.razonSocial">{{ pl.razonSocial }}{{ pl.ruc ? ' (RUC ' + pl.ruc + ')' : '' }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="row g-2 mb-3">
+                <div class="col-6">
+                  <label for="dniPerfil" class="saas-field-label">DNI (opcional)</label>
+                  <input id="dniPerfil"
+                         type="text"
+                         class="saas-input"
+                         placeholder="71234567"
+                         [formField]="formularioPerfil.dni" />
+                </div>
+                <div class="col-6">
+                  <label for="areaPerfil" class="saas-field-label">Área (opcional)</label>
+                  <input id="areaPerfil"
+                         type="text"
+                         class="saas-input"
+                         placeholder="Operaciones"
+                         [formField]="formularioPerfil.area" />
+                </div>
               </div>
 
               <div class="mb-3">
@@ -652,6 +745,49 @@
                       [disabled]="guardandoGrupo()"
                       (click)="guardarGrupo()">
                 {{ guardandoGrupo() ? 'Guardando...' : 'Guardar Grupo' }}
+              </button>
+            </div>
+          }
+
+          <!-- MODO 4: CREAR / EDITAR EMPRESA PLANILLA -->
+          @if (panelDerecho() === 'FORM_PLANILLA') {
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <span class="drawer-icon-box">
+                <i class="bi bi-building"></i>
+              </span>
+              <button type="button" class="icon-action-btn" (click)="cerrarPanelDerecho()">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+
+            <h5 class="fw-bold mb-1" style="color: #0f172a; font-size: 1.1rem;">
+              {{ editandoPlanillaId() ? 'Editar Planilla / Empresa' : 'Nueva Planilla / Empresa' }}
+            </h5>
+            <p class="small mb-4" style="color: #64748b;">
+              Estos datos (Razón Social y RUC) aparecerán automáticamente en las Actas SST de SUNAFIL.
+            </p>
+
+            <div class="mb-3">
+              <label for="razonPlanilla" class="saas-field-label">Razón Social *</label>
+              <input id="razonPlanilla" type="text" class="saas-input" [(ngModel)]="formPlanillaRazon" placeholder="Ej. WULEE S.A.C." />
+            </div>
+
+            <div class="mb-3">
+              <label for="rucPlanilla" class="saas-field-label">RUC (11 dígitos)</label>
+              <input id="rucPlanilla" type="text" maxlength="20" class="saas-input" [(ngModel)]="formPlanillaRuc" placeholder="Ej. 20601234567" />
+            </div>
+
+            <div class="mb-4">
+              <label for="dirPlanilla" class="saas-field-label">Dirección fiscal (opcional)</label>
+              <input id="dirPlanilla" type="text" class="saas-input" [(ngModel)]="formPlanillaDireccion" placeholder="Ej. Av. Elmer Faucett ..." />
+            </div>
+
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-light border flex-grow-1 fw-semibold" (click)="cerrarPanelDerecho()">
+                Cancelar
+              </button>
+              <button type="button" class="btn-saas-wine flex-grow-1 justify-content-center" [disabled]="guardandoPlanilla()" (click)="guardarPlanilla()">
+                {{ guardandoPlanilla() ? 'Guardando...' : (editandoPlanillaId() ? 'Guardar Cambios' : 'Registrar Empresa') }}
               </button>
             </div>
           }

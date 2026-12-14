@@ -1,0 +1,570 @@
+<div class="rep-page">
+  <!-- Cabecera y Botones de Exportación -->
+  <header class="rep-header">
+    <div>
+      <span class="rep-kicker">Analítica y Cumplimiento SST / SUNAFIL</span>
+      <h1 class="rep-title">Reportes Interactivos</h1>
+      <p class="rep-subtitle">
+        Filtra por año, mes, día, grupo o capacitación. Las gráficas y planillas se actualizan en tiempo real.
+      </p>
+    </div>
+
+    <div class="rep-export-actions">
+      @if (moduloActivo() === 'EVALUACIONES') {
+        <button type="button" class="rep-btn-ghost" (click)="descargarPlanillaCsv()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Excel (.csv)</span>
+        </button>
+
+        <button type="button" class="rep-btn-ghost" (click)="imprimirActaSstSunafil()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+          <span>Acta SST (SUNAFIL)</span>
+        </button>
+
+        <button type="button" class="rep-btn-dark" (click)="imprimirPdfEjecutivo()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 6 2 18 2 18 9"/>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+            <rect x="6" y="14" width="12" height="8"/>
+          </svg>
+          <span>Imprimir / PDF con gráficas</span>
+        </button>
+      } @else if (moduloActivo() === 'ASISTENCIAS') {
+        <a routerLink="/asistencia" class="rep-btn-dark" style="text-decoration: none;">
+          + Abrir Asistencia QR
+        </a>
+      } @else {
+        <a routerLink="/quiz-vivo" class="rep-btn-dark" style="text-decoration: none;">
+          Ir a Quiz en Vivo
+        </a>
+      }
+    </div>
+  </header>
+
+  <!-- Selector Unificado del Centro de Reportes -->
+  <div class="rep-period-pills" role="tablist" aria-label="Tipo de reporte">
+    <button type="button" class="rep-pill" [class.active]="moduloActivo() === 'EVALUACIONES'" (click)="moduloActivo.set('EVALUACIONES')">
+      Evaluaciones y Cumplimiento
+    </button>
+    <button type="button" class="rep-pill" [class.active]="moduloActivo() === 'ASISTENCIAS'" (click)="moduloActivo.set('ASISTENCIAS')">
+      Asistencias QR ({{ sesionesAsistencia().length }})
+    </button>
+    <button type="button" class="rep-pill" [class.active]="moduloActivo() === 'QUIZ'" (click)="moduloActivo.set('QUIZ')">
+      Quiz en Vivo ({{ sesionesQuiz().length }})
+    </button>
+  </div>
+
+  @if (moduloActivo() === 'EVALUACIONES') {
+  <!-- Barra de Filtros Interactivos -->
+  <section class="rep-card rep-filters-card" aria-label="Filtros del reporte">
+    <div class="rep-period-pills">
+      <button type="button" class="rep-pill" [class.active]="periodoTipo() === 'ANUAL'" (click)="periodoTipo.set('ANUAL')">
+        Anual
+      </button>
+      <button type="button" class="rep-pill" [class.active]="periodoTipo() === 'MENSUAL'" (click)="periodoTipo.set('MENSUAL')">
+        Mensual
+      </button>
+      <button type="button" class="rep-pill" [class.active]="periodoTipo() === 'DIARIO'" (click)="periodoTipo.set('DIARIO')">
+        Diario
+      </button>
+      <button type="button" class="rep-pill" [class.active]="periodoTipo() === 'TODO'" (click)="periodoTipo.set('TODO')">
+        Todo el historial
+      </button>
+
+      <button type="button" class="rep-reset-btn" (click)="limpiarFiltros()">Limpiar filtros</button>
+    </div>
+
+    <div class="rep-filters-grid">
+      @if (periodoTipo() === 'ANUAL' || periodoTipo() === 'MENSUAL') {
+        <div class="rep-field">
+          <label class="rep-label" for="repAnio">Año</label>
+          <div class="rep-select-wrap">
+            <select id="repAnio" class="rep-select" [ngModel]="anioSeleccionado()" (ngModelChange)="anioSeleccionado.set(+$event)">
+              @for (a of aniosDisponibles(); track a) {
+                <option [ngValue]="a">{{ a }}</option>
+              }
+            </select>
+            <svg class="rep-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+      }
+
+      @if (periodoTipo() === 'MENSUAL') {
+        <div class="rep-field">
+          <label class="rep-label" for="repMes">Mes</label>
+          <div class="rep-select-wrap">
+            <select id="repMes" class="rep-select" [ngModel]="mesSeleccionado()" (ngModelChange)="mesSeleccionado.set(+$event)">
+              @for (m of mesesLista; track m; let idx = $index) {
+                <option [ngValue]="idx">{{ m }}</option>
+              }
+            </select>
+            <svg class="rep-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+      }
+
+      @if (periodoTipo() === 'DIARIO') {
+        <div class="rep-field">
+          <label class="rep-label" for="repFecha">Fecha exacta</label>
+          <input id="repFecha" type="date" class="rep-input" [ngModel]="fechaDiaria()" (ngModelChange)="fechaDiaria.set($event)" />
+        </div>
+      }
+
+      <div class="rep-field">
+        <label class="rep-label" for="repPlanilla">Planilla / Empresa</label>
+        <div class="rep-select-wrap">
+          <select id="repPlanilla" class="rep-select" [ngModel]="planillaSeleccionada()" (ngModelChange)="planillaSeleccionada.set($event)">
+            <option value="TODAS">Todas las planillas</option>
+            @for (pl of planillasDisponibles(); track pl) {
+              <option [value]="pl">{{ pl }}</option>
+            }
+          </select>
+          <svg class="rep-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+      </div>
+
+      <div class="rep-field">
+        <label class="rep-label" for="repGrupo">Grupo / Área</label>
+        <div class="rep-select-wrap">
+          <select id="repGrupo" class="rep-select" [ngModel]="grupoSeleccionadoId()" (ngModelChange)="grupoSeleccionadoId.set($event)">
+            <option value="TODOS">Todos los grupos</option>
+            @for (g of grupos(); track g.grupoId) {
+              <option [value]="'' + g.grupoId">{{ g.nombre }} ({{ g.totalAlumnos }})</option>
+            }
+          </select>
+          <svg class="rep-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+      </div>
+
+      <div class="rep-field">
+        <label class="rep-label" for="repCurso">Capacitación</label>
+        <div class="rep-select-wrap">
+          <select id="repCurso" class="rep-select" [ngModel]="capacitacionSeleccionadaId()" (ngModelChange)="capacitacionSeleccionadaId.set($event)">
+            <option value="TODAS">Todas las capacitaciones</option>
+            @for (c of capacitaciones(); track c.capacitacionId) {
+              <option [value]="'' + c.capacitacionId">{{ c.codigo }} — {{ c.titulo }}</option>
+            }
+          </select>
+          <svg class="rep-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+      </div>
+
+      @if (esAdmin()) {
+        <div class="rep-field">
+          <label class="rep-label" for="repCreador">Creador / Instructor</label>
+          <div class="rep-select-wrap">
+            <select id="repCreador" class="rep-select" [ngModel]="creadorSeleccionado()" (ngModelChange)="creadorSeleccionado.set($event)">
+              <option value="TODOS">Todos los creadores</option>
+              @for (cr of creadoresDisponibles(); track cr) {
+                <option [value]="cr">{{ cr }}</option>
+              }
+            </select>
+            <svg class="rep-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  @if (errorMsg()) {
+    <div class="rep-alert-danger">{{ errorMsg() }}</div>
+  }
+
+  @if (cargando()) {
+    <div class="rep-card rep-loading">Generando analítica y gráficas...</div>
+  } @else {
+    <!-- 4 KPIs Dinámicos -->
+    <section class="rep-kpi-grid" aria-label="Indicadores del periodo">
+      <div class="rep-kpi-card rep-kpi-dark">
+        <span class="rep-kpi-label">Cumplimiento ({{ etiquetaPeriodoActual() }})</span>
+        <strong class="rep-kpi-val">{{ porcentajeCumplimiento() }}%</strong>
+        <span class="rep-kpi-hint">{{ totalAprobados() }} aprobados de {{ totalRegistros() }} registros</span>
+      </div>
+      <div class="rep-kpi-card">
+        <span class="rep-kpi-label">Evaluaciones en periodo</span>
+        <strong class="rep-kpi-val">{{ totalEvaluadosPeriodo() }}</strong>
+        <span class="rep-kpi-hint">{{ porcentajeAprobacionEvaluados() }}% de aprobación efectiva</span>
+      </div>
+      <div class="rep-kpi-card">
+        <span class="rep-kpi-label">Promedio de notas</span>
+        <strong class="rep-kpi-val">{{ promedioPeriodo() | number:'1.1-1' }}</strong>
+        <span class="rep-kpi-hint">Escala vigesimal 0 a 20</span>
+      </div>
+      <div class="rep-kpi-card">
+        <span class="rep-kpi-label">Pendientes por rendir</span>
+        <strong class="rep-kpi-val">{{ totalPendientes() }}</strong>
+        <span class="rep-kpi-hint">{{ totalDesaprobados() }} desaprobado(s) en periodo</span>
+      </div>
+    </section>
+
+    <!-- FILA DE GRÁFICAS VISUALES: TORTA (DONA) + EVOLUCIÓN EN EL TIEMPO -->
+    <section class="rep-charts-row">
+      <!-- GRÁFICA 1: TORTA / DONA SVG -->
+      <article class="rep-card rep-donut-card">
+        <div class="rep-card-head">
+          <div>
+            <h2 class="rep-section-title">Distribución de resultados</h2>
+            <p class="rep-section-sub">Gráfico circular en tiempo real según filtros</p>
+          </div>
+        </div>
+
+        @let d = donutSegmentos();
+        <div class="rep-donut-layout">
+          <div class="rep-donut-wrap">
+            <svg viewBox="0 0 140 140" width="164" height="164" aria-label="Gráfico circular de resultados">
+              <g transform="rotate(-90 70 70)">
+                <circle cx="70" cy="70" r="56" fill="none" stroke="#f1f5f9" stroke-width="15" />
+                <circle cx="70" cy="70" r="56" fill="none" stroke="#10b981" stroke-width="15"
+                        [attr.stroke-dasharray]="d.aprobDash"
+                        [attr.stroke-dashoffset]="d.aprobOffset"
+                        class="rep-donut-arc" />
+                <circle cx="70" cy="70" r="56" fill="none" stroke="#ef4444" stroke-width="15"
+                        [attr.stroke-dasharray]="d.desapDash"
+                        [attr.stroke-dashoffset]="d.desapOffset"
+                        class="rep-donut-arc" />
+                <circle cx="70" cy="70" r="56" fill="none" stroke="#f59e0b" stroke-width="15"
+                        [attr.stroke-dasharray]="d.pendDash"
+                        [attr.stroke-dashoffset]="d.pendOffset"
+                        class="rep-donut-arc" />
+              </g>
+            </svg>
+            <div class="rep-donut-center">
+              <strong>{{ porcentajeCumplimiento() }}%</strong>
+              <span>Aprobado</span>
+            </div>
+          </div>
+
+          <div class="rep-donut-legend">
+            <div class="rep-legend-item">
+              <span class="rep-dot dot-green"></span>
+              <span class="rep-legend-name">Aprobados</span>
+              <strong>{{ totalAprobados() }} ({{ d.pctAprob }}%)</strong>
+            </div>
+            <div class="rep-legend-item">
+              <span class="rep-dot dot-red"></span>
+              <span class="rep-legend-name">Desaprobados</span>
+              <strong>{{ totalDesaprobados() }} ({{ d.pctDesap }}%)</strong>
+            </div>
+            <div class="rep-legend-item">
+              <span class="rep-dot dot-amber"></span>
+              <span class="rep-legend-name">Pendientes</span>
+              <strong>{{ totalPendientes() }} ({{ d.pctPend }}%)</strong>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- GRÁFICA 2: EVOLUCIÓN EN EL TIEMPO (BARRAS VERTICALES) -->
+      <article class="rep-card rep-time-card">
+        <div class="rep-card-head">
+          <div>
+            <h2 class="rep-section-title">Evolución en el tiempo</h2>
+            <p class="rep-section-sub">Evaluaciones registradas en {{ etiquetaPeriodoActual() }}</p>
+          </div>
+          <div class="rep-mini-legend">
+            <span><i class="rep-dot dot-green"></i> Aprobados</span>
+            <span><i class="rep-dot dot-red"></i> Desaprobados</span>
+          </div>
+        </div>
+
+        <div class="rep-bars-stage">
+          @for (b of barrasTiempo(); track b.etiqueta) {
+            <div class="rep-bar-col" [title]="b.etiqueta + ': ' + b.aprobados + ' aprobados, ' + b.desaprobados + ' desaprobados'">
+              <span class="rep-bar-val">{{ b.total > 0 ? b.total : '' }}</span>
+              <div class="rep-bar-track">
+                @if (b.desaprobados > 0) {
+                  <div class="rep-bar-seg seg-red" [style.height.px]="alturaBarraPx(b.desaprobados)"></div>
+                }
+                @if (b.aprobados > 0) {
+                  <div class="rep-bar-seg seg-green" [style.height.px]="alturaBarraPx(b.aprobados)"></div>
+                }
+              </div>
+              <span class="rep-bar-lbl">{{ b.etiqueta }}</span>
+            </div>
+          }
+        </div>
+      </article>
+    </section>
+
+    <!-- FILA 3: CUMPLIMIENTO POR CAPACITACIÓN + RANKINGS -->
+    <section class="rep-two-col">
+      <!-- Barras horizontales con semáforo -->
+      <article class="rep-card">
+        <div class="rep-card-head">
+          <div>
+            <h2 class="rep-section-title">Cumplimiento por capacitación</h2>
+            <p class="rep-section-sub">Semáforo: Verde ≥ 80% · Ámbar 50–79% · Rojo &lt; 50%</p>
+          </div>
+        </div>
+
+        @if (barrasCursos().length === 0) {
+          <div class="rep-empty">Sin capacitaciones en el filtro actual.</div>
+        } @else {
+          <div class="rep-course-bars">
+            @for (c of barrasCursos(); track c.capacitacionId) {
+              <div class="rep-cbar-item">
+                <div class="rep-cbar-top">
+                  <span class="rep-cbar-title"><strong>{{ c.codigo }}</strong> · {{ c.titulo }}</span>
+                  <span class="rep-sem-pill" [attr.data-sem]="c.semaforo">{{ c.porcentaje }}%</span>
+                </div>
+                <div class="rep-cbar-track">
+                  <div class="rep-cbar-fill" [attr.data-sem]="c.semaforo" [style.width.%]="c.porcentaje"></div>
+                </div>
+                <div class="rep-cbar-foot">
+                  <span>Aprob: {{ c.aprobados }}</span>
+                  <span>Desap: {{ c.desaprobados }}</span>
+                  <span>Pend: {{ c.pendientes }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </article>
+
+      <!-- Rankings: Creadores (Admin) + Top Colaboradores -->
+      <div class="rep-stack">
+        @if (esAdmin()) {
+          <article class="rep-card">
+            <div class="rep-card-head">
+              <div>
+                <h2 class="rep-section-title">Ranking de Creadores</h2>
+                <p class="rep-section-sub">Quién creó más capacitaciones y evaluaciones logradas</p>
+              </div>
+            </div>
+
+            @if (rankingCreadores().length === 0) {
+              <div class="rep-empty">Sin creadores registrados.</div>
+            } @else {
+              <div class="rep-rank-list">
+                @for (cr of rankingCreadores(); track cr.nombre; let i = $index) {
+                  <div class="rep-rank-row">
+                    <span class="rep-rank-num">{{ i + 1 }}</span>
+                    <div class="min-w-0 flex-grow-1">
+                      <div class="rep-rank-name">{{ cr.nombre }}</div>
+                      <div class="rep-rank-sub">{{ cr.cursos }} curso(s) · {{ cr.evaluaciones }} evaluación(es)</div>
+                    </div>
+                    <span class="rep-pill-soft">{{ cr.tasa }}% aprob.</span>
+                  </div>
+                }
+              </div>
+            }
+          </article>
+        }
+
+        <article class="rep-card">
+          <div class="rep-card-head">
+            <div>
+              <h2 class="rep-section-title">Top colaboradores del periodo</h2>
+              <p class="rep-section-sub">Mayor cantidad de cursos aprobados y mejor promedio</p>
+            </div>
+          </div>
+
+          @if (topColaboradores().length === 0) {
+            <div class="rep-empty">Sin evaluaciones registradas en este periodo.</div>
+          } @else {
+            <div class="rep-rank-list">
+              @for (al of topColaboradores(); track al.email; let i = $index) {
+                <div class="rep-rank-row">
+                  <span class="rep-rank-num">{{ i + 1 }}</span>
+                  <div class="min-w-0 flex-grow-1">
+                    <div class="rep-rank-name">{{ al.nombre }}</div>
+                    <div class="rep-rank-sub">{{ al.aprobadas }} aprobada(s) · {{ al.email }}</div>
+                  </div>
+                  <span class="rep-score ok">{{ al.promedio | number:'1.1-1' }} / 20</span>
+                </div>
+              }
+            </div>
+          }
+        </article>
+      </div>
+    </section>
+
+    <!-- PLANILLA NOMINAL COMPLETA -->
+    <section class="rep-card">
+      <div class="rep-nominal-head">
+        <div>
+          <h2 class="rep-section-title">Planilla nominal de colaboradores ({{ planillaVisible().length }})</h2>
+          <p class="rep-section-sub">Detalle individual listo para auditorías de RR.HH. o SUNAFIL</p>
+        </div>
+
+        <div class="rep-nominal-controls">
+          <input type="text"
+                 class="rep-input rep-search-input"
+                 [ngModel]="busquedaTexto()"
+                 (ngModelChange)="busquedaTexto.set($event)"
+                 placeholder="Buscar colaborador, correo o curso..." />
+
+          <div class="rep-state-pills">
+            <button type="button" class="rep-pill sm" [class.active]="estadoFiltro() === 'TODOS'" (click)="estadoFiltro.set('TODOS')">Todos</button>
+            <button type="button" class="rep-pill sm" [class.active]="estadoFiltro() === 'APROBADO'" (click)="estadoFiltro.set('APROBADO')">Aprobados</button>
+            <button type="button" class="rep-pill sm" [class.active]="estadoFiltro() === 'DESAPROBADO'" (click)="estadoFiltro.set('DESAPROBADO')">Desaprobados</button>
+            <button type="button" class="rep-pill sm" [class.active]="estadoFiltro() === 'PENDIENTE'" (click)="estadoFiltro.set('PENDIENTE')">Pendientes</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="rep-table-wrap">
+        <table class="rep-table">
+          <thead>
+            <tr>
+              <th>Colaborador</th>
+              <th>Capacitación</th>
+              <th>Instructor</th>
+              <th>Fecha</th>
+              <th>Nota</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (f of planillaVisible(); track f.clave) {
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ f.nombreAlumno }}</div>
+                  <div class="rep-td-sub">{{ f.planilla }} · {{ f.emailAlumno }}</div>
+                </td>
+                <td>
+                  <span class="rep-code">{{ f.codigoCapacitacion }}</span>
+                  <span>{{ f.tituloCapacitacion }}</span>
+                </td>
+                <td>{{ f.nombreCreador }}</td>
+                <td>{{ formatearFecha(f.fechaEvaluacion) }}</td>
+                <td class="fw-bold">{{ f.puntaje !== null ? (f.puntaje + ' / 20') : '—' }}</td>
+                <td>
+                  <span class="rep-status" [attr.data-st]="f.estado">{{ f.estado }}</span>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="text-center py-4 text-muted">
+                  No se encontraron registros para los filtros seleccionados.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+  }
+
+  <!-- PESTAÑA CENTRALIZADA 2: ASISTENCIAS QR -->
+  @if (moduloActivo() === 'ASISTENCIAS') {
+    <section class="rep-card">
+      <div class="rep-card-head">
+        <div>
+          <h2 class="rep-section-title">Historial de Asistencias QR ({{ sesionesAsistencia().length }})</h2>
+          <p class="rep-section-sub">Imprime directamente el Acta SST (SUNAFIL) con firmas digitales de cualquier turno.</p>
+        </div>
+        <a routerLink="/asistencia" class="rep-btn-ghost" style="text-decoration: none;">Ver faltantes de planilla</a>
+      </div>
+
+      <div class="rep-table-wrap">
+        <table class="rep-table">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Capacitación / Turno</th>
+              <th>Modalidad</th>
+              <th>Fecha</th>
+              <th>Asistentes</th>
+              <th class="text-end">Exportación</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of sesionesAsistencia(); track s.sesionId) {
+              <tr>
+                <td class="fw-bold">{{ s.codigo }}</td>
+                <td>
+                  <div class="fw-semibold">{{ s.capacitacionCodigo }} · {{ s.capacitacionTitulo }}</div>
+                  <div class="rep-td-sub">{{ s.nombreTurno || 'Sesión general' }}</div>
+                </td>
+                <td><span class="rep-code">{{ s.modalidad }}</span></td>
+                <td>{{ formatearFecha(s.fechaApertura) }}</td>
+                <td class="fw-bold">{{ s.totalAsistentes }}</td>
+                <td class="text-end">
+                  <button type="button" class="rep-btn-dark" style="min-height: 34px; padding: 0.35rem 0.75rem; font-size: 0.78rem;" (click)="imprimirActaAsistencia(s.sesionId)">
+                    Acta SST (con firmas)
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="text-center py-4 text-muted">
+                  Aún no se han registrado sesiones de Asistencia QR.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  <!-- PESTAÑA CENTRALIZADA 3: QUIZ EN VIVO -->
+  @if (moduloActivo() === 'QUIZ') {
+    <section class="rep-card">
+      <div class="rep-card-head">
+        <div>
+          <h2 class="rep-section-title">Reportes de Quiz en Vivo ({{ sesionesQuiz().length }})</h2>
+          <p class="rep-section-sub">Todos los turnos ejecutados con descarga en Excel (.csv) y Acta SST (SUNAFIL).</p>
+        </div>
+      </div>
+
+      <div class="rep-table-wrap">
+        <table class="rep-table">
+          <thead>
+            <tr>
+              <th>PIN</th>
+              <th>Capacitación / Turno</th>
+              <th>Fecha</th>
+              <th>Participantes</th>
+              <th>% Acierto</th>
+              <th class="text-end">Exportaciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (q of sesionesQuiz(); track q.sesionId) {
+              <tr>
+                <td class="fw-bold">{{ q.pin }}</td>
+                <td>
+                  <div class="fw-semibold">{{ q.capacitacionCodigo }} · {{ q.capacitacionTitulo }}</div>
+                  @if (q.nombreTurno) {
+                    <span class="rep-code mt-1">{{ q.nombreTurno }}</span>
+                  }
+                </td>
+                <td>{{ formatearFecha(q.fechaCreacion) }}</td>
+                <td class="fw-bold">{{ q.totalParticipantes }}</td>
+                <td><strong>{{ q.porcentajeAciertoGlobal }}%</strong></td>
+                <td class="text-end">
+                  <div class="d-inline-flex gap-2 flex-wrap justify-content-end">
+                    <button type="button" class="rep-btn-ghost" style="min-height: 34px; padding: 0.35rem 0.7rem; font-size: 0.78rem;" (click)="descargarCsvQuiz(q.sesionId)">
+                      Excel (.csv)
+                    </button>
+                    <button type="button" class="rep-btn-dark" style="min-height: 34px; padding: 0.35rem 0.75rem; font-size: 0.78rem;" (click)="imprimirActaSstQuiz(q.sesionId)">
+                      Acta SST (SUNAFIL)
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="text-center py-4 text-muted">
+                  Aún no se han ejecutado sesiones de Quiz en Vivo.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

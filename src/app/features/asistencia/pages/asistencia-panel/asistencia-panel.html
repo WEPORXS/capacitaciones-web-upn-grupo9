@@ -1,0 +1,407 @@
+<div class="asi-page">
+  <!-- Cabecera -->
+  <header class="asi-header">
+    <div>
+      <span class="asi-kicker">Control de Asistencia SST · Presencial y Virtual</span>
+      <h1 class="asi-title">Asistencia QR y Firma Digital</h1>
+      <p class="asi-subtitle">
+        Genera un QR o link por turno (Lunes, Miércoles, Viernes), recibe firmas desde el celular y detecta al instante quién falta.
+      </p>
+    </div>
+
+    <div class="asi-tabs">
+      <button type="button" class="asi-pill" [class.active]="pestana() === 'SESIONES'" (click)="pestana.set('SESIONES')">
+        Turnos y Proyector QR
+      </button>
+      <button type="button" class="asi-pill" [class.active]="pestana() === 'CONSOLIDADO'" (click)="abrirPestanaConsolidado()">
+        Planilla y Faltantes
+      </button>
+    </div>
+  </header>
+
+  @if (mensajeExito()) {
+    <div class="asi-alert ok">
+      <span>{{ mensajeExito() }}</span>
+      <button type="button" class="asi-close" (click)="mensajeExito.set('')">×</button>
+    </div>
+  }
+  @if (mensajeError()) {
+    <div class="asi-alert err">
+      <span>{{ mensajeError() }}</span>
+      <button type="button" class="asi-close" (click)="mensajeError.set('')">×</button>
+    </div>
+  }
+
+  <!-- Selector de Capacitación + Abrir Nueva Sesión -->
+  <section class="asi-card asi-toolbar">
+    <div class="asi-field flex-course">
+      <label class="asi-label" for="asiCurso">Capacitación</label>
+      <div class="asi-select-wrap">
+        <select id="asiCurso"
+                class="asi-select"
+                [ngModel]="capacitacionSeleccionadaId()"
+                (ngModelChange)="seleccionarCapacitacion(+$event)">
+          @for (c of capacitaciones(); track c.capacitacionId) {
+            <option [ngValue]="c.capacitacionId">{{ c.codigo }} — {{ c.titulo }}</option>
+          }
+        </select>
+        <svg class="asi-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+    </div>
+
+    <div class="asi-field">
+      <label class="asi-label" for="asiPlanillaFiltro">Filtrar Planilla / Acta</label>
+      <div class="asi-select-wrap">
+        <select id="asiPlanillaFiltro"
+                class="asi-select"
+                [ngModel]="filtroPlanilla()"
+                (ngModelChange)="filtroPlanilla.set($event)">
+          <option value="TODAS">Todas las planillas</option>
+          @for (pl of planillasDisponibles(); track pl) {
+            <option [value]="pl">{{ pl }}</option>
+          }
+        </select>
+        <svg class="asi-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+    </div>
+
+    @if (pestana() === 'SESIONES') {
+      <div class="asi-field">
+        <label class="asi-label" for="asiTurno">Nombre del turno</label>
+        <input id="asiTurno"
+               type="text"
+               class="asi-input"
+               [(ngModel)]="nombreTurnoInput"
+               placeholder="Ej. Lunes 3:00 pm (Almacén)" />
+      </div>
+
+      <div class="asi-field">
+        <label class="asi-label" for="asiMod">Modalidad</label>
+        <div class="asi-select-wrap">
+          <select id="asiMod" class="asi-select" [(ngModel)]="modalidadInput">
+            <option value="PRESENCIAL">Presencial (QR)</option>
+            <option value="VIRTUAL">Virtual (Meet / Zoom)</option>
+          </select>
+          <svg class="asi-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+      </div>
+
+      <button type="button"
+              class="asi-btn-dark asi-launch-btn"
+              [disabled]="!capacitacionSeleccionadaId() || creandoSesion()"
+              (click)="abrirNuevaSesion()">
+        {{ creandoSesion() ? 'Abriendo...' : '+ Generar QR de Asistencia' }}
+      </button>
+    }
+  </section>
+
+  <!-- ===================================================== -->
+  <!-- PESTAÑA 1: PROYECTOR QR + HISTORIAL DE TURNOS         -->
+  <!-- ===================================================== -->
+  @if (pestana() === 'SESIONES') {
+    @if (sesionActiva(); as sala) {
+      <section class="asi-projector-grid">
+        <!-- Tarjeta del QR Gigante -->
+        <div class="asi-card asi-qr-card">
+          <div class="asi-qr-top">
+            <span class="asi-state-badge" [class.open]="sala.abierta">
+              {{ sala.abierta ? 'Registro abierto' : 'Registro cerrado' }}
+            </span>
+            <span class="asi-code-chip">{{ sala.modalidad }}</span>
+          </div>
+
+          <h2 class="asi-qr-title">{{ sala.capacitacionCodigo }} · {{ sala.capacitacionTitulo }}</h2>
+          <p class="asi-qr-sub">{{ sala.nombreTurno || 'Sesión general' }}</p>
+
+          <div class="asi-big-code">{{ sala.codigo }}</div>
+
+          @if (qrDataUrl()) {
+            <div class="asi-qr-box">
+              <img [src]="qrDataUrl()" alt="QR de asistencia" />
+            </div>
+          }
+
+          <div class="asi-link-bar">
+            <span class="text-truncate">{{ urlRegistroPublico() }}</span>
+            <button type="button" class="asi-btn-sm" (click)="copiarLinkPublico()">
+              {{ copiadoOk() ? 'Copiado' : 'Copiar link' }}
+            </button>
+          </div>
+
+          <div class="asi-qr-actions">
+            <button type="button" class="asi-btn-ghost" (click)="alternarEstadoSesion(sala)">
+              {{ sala.abierta ? 'Cerrar registro' : 'Reabrir registro' }}
+            </button>
+            <button type="button" class="asi-btn-dark" (click)="imprimirActaSesion(sala)">
+              Imprimir Acta SST
+            </button>
+          </div>
+        </div>
+
+        <!-- Lista en vivo de asistentes + Registro manual -->
+        <div class="asi-card asi-live-list-card">
+          <div class="asi-card-head">
+            <div>
+              <h3 class="asi-sec-title">Asistentes registrados ({{ sala.registros.length }})</h3>
+              <p class="asi-sec-sub">Se actualiza automáticamente cada 5 segundos mientras está abierto.</p>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+              <button type="button" class="asi-btn-sm" (click)="mostrarManual.set(!mostrarManual())">
+                + Marcar manual
+              </button>
+              <button type="button" class="asi-btn-sm" (click)="cerrarProyector()">Volver</button>
+            </div>
+          </div>
+
+          @if (mostrarManual()) {
+            <div class="asi-manual-box">
+              <div class="asi-manual-grid">
+                <input type="text" class="asi-input" [(ngModel)]="manualDni" placeholder="DNI *" />
+                <input type="text" class="asi-input" [(ngModel)]="manualNombre" placeholder="Nombre (si no está en planilla)" />
+                <input type="text" class="asi-input" list="listaPlanillasManual" [(ngModel)]="manualPlanilla" placeholder="Planilla (ej. WULEE, GHA)" />
+                <input type="text" class="asi-input" [(ngModel)]="manualArea" placeholder="Área (opcional)" />
+              </div>
+              <datalist id="listaPlanillasManual">
+                @for (pl of planillasSugeridas; track pl) {
+                  <option [value]="pl"></option>
+                }
+              </datalist>
+              <div class="d-flex justify-content-end gap-2 mt-2">
+                <button type="button" class="asi-btn-sm" (click)="mostrarManual.set(false)">Cancelar</button>
+                <button type="button" class="asi-btn-dark-sm" [disabled]="guardandoManual()" (click)="guardarRegistroManual()">
+                  {{ guardandoManual() ? 'Guardando...' : 'Guardar asistencia' }}
+                </button>
+              </div>
+            </div>
+          }
+
+          <div class="asi-table-wrap">
+            <table class="asi-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Colaborador</th>
+                  <th>DNI</th>
+                  <th>Área</th>
+                  <th>Hora</th>
+                  <th>Firma</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of registrosSesionFiltrados(); track r.registroId; let i = $index) {
+                  <tr>
+                    <td>{{ i + 1 }}</td>
+                    <td>
+                      <div class="fw-semibold">{{ r.nombreCompleto }}</div>
+                      @if (r.planilla) {
+                        <span class="asi-code-chip">{{ r.planilla }}</span>
+                      }
+                    </td>
+                    <td>{{ r.dni }}</td>
+                    <td>{{ r.area || '—' }}</td>
+                    <td>{{ r.fechaRegistro | date:'HH:mm' }}</td>
+                    <td>
+                      @if (r.firmaBase64) {
+                        <img [src]="r.firmaBase64" alt="Firma" class="asi-sig-thumb" />
+                      } @else {
+                        <span class="asi-code-chip">{{ r.origen }}</span>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">
+                      Esperando a que los colaboradores escaneen el QR o abran el link...
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    } @else {
+      <section class="asi-card">
+        <div class="asi-card-head">
+          <div>
+            <h2 class="asi-sec-title">Turnos de asistencia registrados ({{ sesiones().length }})</h2>
+            <p class="asi-sec-sub">Abre cualquier turno para ver el QR, agregar asistentes o imprimir el Acta SST con firmas.</p>
+          </div>
+        </div>
+
+        @if (cargando()) {
+          <div class="asi-empty">Cargando turnos...</div>
+        } @else if (sesiones().length === 0) {
+          <div class="asi-empty">
+            Aún no hay sesiones de asistencia para esta capacitación. Usa <strong>+ Generar QR de Asistencia</strong> arriba.
+          </div>
+        } @else {
+          <div class="asi-table-wrap">
+            <table class="asi-table">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Turno / Modalidad</th>
+                  <th>Fecha</th>
+                  <th>Asistentes</th>
+                  <th>Estado</th>
+                  <th class="text-end">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (s of sesiones(); track s.sesionId) {
+                  <tr>
+                    <td class="fw-bold">{{ s.codigo }}</td>
+                    <td>
+                      <div class="fw-semibold">{{ s.nombreTurno || 'Sesión general' }}</div>
+                      <span class="asi-code-chip">{{ s.modalidad }}</span>
+                    </td>
+                    <td>{{ s.fechaApertura | date:'dd/MM/yyyy HH:mm' }}</td>
+                    <td class="fw-bold">{{ s.totalAsistentes }}</td>
+                    <td>
+                      <span class="asi-state-badge" [class.open]="s.abierta">
+                        {{ s.abierta ? 'Abierta' : 'Cerrada' }}
+                      </span>
+                    </td>
+                    <td class="text-end">
+                      <button type="button" class="asi-btn-dark-sm" (click)="verSesionEnProyector(s.sesionId)">
+                        Abrir / Acta SST
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+  }
+
+  <!-- ===================================================== -->
+  <!-- PESTAÑA 2: CONSOLIDADO DE PLANILLA (ASISTIERON VS FALTANTES) -->
+  <!-- ===================================================== -->
+  @if (pestana() === 'CONSOLIDADO') {
+    @if (cargandoConsolidado()) {
+      <div class="asi-card asi-empty">Calculando planilla y faltantes...</div>
+    } @else if (consolidado(); as cons) {
+      <section class="asi-kpi-grid">
+        <div class="asi-kpi dark">
+          <span class="asi-kpi-lbl">Asistencia acumulada</span>
+          <strong class="asi-kpi-val">{{ cons.porcentajeAsistencia }}%</strong>
+          <span class="asi-kpi-sub">{{ cons.totalSesiones }} turno(s) sumados</span>
+        </div>
+        <div class="asi-kpi">
+          <span class="asi-kpi-lbl">Asistieron</span>
+          <strong class="asi-kpi-val">{{ cons.totalAsistentesUnicos }}</strong>
+          <span class="asi-kpi-sub">De {{ cons.totalPlanillaAsignada }} en planilla</span>
+        </div>
+        <div class="asi-kpi">
+          <span class="asi-kpi-lbl">Faltantes</span>
+          <strong class="asi-kpi-val">{{ cons.totalFaltantes }}</strong>
+          <span class="asi-kpi-sub">Pendientes de asistir a algún turno</span>
+        </div>
+        <div class="asi-kpi asi-kpi-action">
+          <span class="asi-kpi-lbl">Respaldo SUNAFIL</span>
+          <button type="button" class="asi-btn-dark mt-2" (click)="imprimirActaConsolidada(cons)">
+            Imprimir Acta Consolidada
+          </button>
+        </div>
+      </section>
+
+      <div class="asi-two-col">
+        <!-- Lista de Faltantes -->
+        <section class="asi-card">
+          <div class="asi-card-head">
+            <div>
+              <h3 class="asi-sec-title">Colaboradores que faltan asistir ({{ faltantesConsolidadoFiltrados().length }})</h3>
+              <p class="asi-sec-sub">Personal de planilla que todavía no registra asistencia en ningún turno.</p>
+            </div>
+          </div>
+
+          <div class="asi-table-wrap">
+            <table class="asi-table">
+              <thead>
+                <tr>
+                  <th>Colaborador</th>
+                  <th>Planilla / DNI</th>
+                  <th>Área</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (f of faltantesConsolidadoFiltrados(); track f.perfilId) {
+                  <tr>
+                    <td>
+                      <div class="fw-semibold">{{ f.nombreCompleto }}</div>
+                      <div class="text-muted" style="font-size: 0.74rem;">{{ f.email }}</div>
+                    </td>
+                    <td>
+                      @if (f.planilla) {
+                        <span class="asi-code-chip d-inline-block mb-1">{{ f.planilla }}</span>
+                      }
+                      <div style="font-size: 0.78rem;">{{ f.dni || 'Sin DNI' }}</div>
+                    </td>
+                    <td>{{ f.area || '—' }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="3" class="text-center py-4 text-muted">
+                      ¡Excelente! Toda la planilla seleccionada ya asistió.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Lista de Asistentes con Firmas -->
+        <section class="asi-card">
+          <div class="asi-card-head">
+            <div>
+              <h3 class="asi-sec-title">Registros confirmados ({{ asistentesConsolidadoFiltrados().length }})</h3>
+              <p class="asi-sec-sub">Todos los turnos consolidados de esta capacitación.</p>
+            </div>
+          </div>
+
+          <div class="asi-table-wrap">
+            <table class="asi-table">
+              <thead>
+                <tr>
+                  <th>Colaborador</th>
+                  <th>Turno</th>
+                  <th>Firma</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (a of asistentesConsolidadoFiltrados(); track a.registroId) {
+                  <tr>
+                    <td>
+                      <div class="fw-semibold">{{ a.nombreCompleto }}</div>
+                      <div class="text-muted" style="font-size: 0.74rem;">
+                        {{ a.planilla ? a.planilla + ' · ' : '' }}DNI {{ a.dni }} · {{ a.area || 'General' }}
+                      </div>
+                    </td>
+                    <td>
+                      <div>{{ a.nombreTurno || 'General' }}</div>
+                      <div class="text-muted" style="font-size: 0.72rem;">{{ a.fechaRegistro | date:'dd/MM HH:mm' }}</div>
+                    </td>
+                    <td>
+                      @if (a.firmaBase64) {
+                        <img [src]="a.firmaBase64" alt="Firma" class="asi-sig-thumb" />
+                      } @else {
+                        <span class="asi-code-chip">{{ a.origen }}</span>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="3" class="text-center py-4 text-muted">Sin registros aún.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    }
+  }
+</div>

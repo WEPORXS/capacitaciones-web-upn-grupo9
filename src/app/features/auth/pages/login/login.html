@@ -112,7 +112,7 @@
             }
           </div>
 
-          <div class="d-grid mb-4">
+          <div class="d-grid mb-3">
             <button type="button"
                     class="btn btn-shohin-red"
                     [disabled]="formularioLogin().submitting()"
@@ -124,6 +124,16 @@
               }
             </button>
           </div>
+
+          <p class="text-center text-muted mb-4" style="font-size: 0.78rem; line-height: 1.45;">
+            Al ingresar, aceptas el
+            <button type="button"
+                    class="btn btn-link p-0 align-baseline fw-semibold text-decoration-underline"
+                    style="font-size: 0.78rem; color: #0f172a;"
+                    (click)="modalPrivacidadAbierto.set(true)">
+              Aviso de Privacidad y Uso Interno
+            </button>.
+          </p>
         </form>
 
         <div class="d-flex align-items-center my-3">
@@ -163,3 +173,7 @@
 
   </div>
 </div>
+
+<app-aviso-privacidad-modal
+  [abierto]="modalPrivacidadAbierto()"
+  (cerrar)="modalPrivacidadAbierto.set(false)" />

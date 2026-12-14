@@ -49,6 +49,10 @@ export class CapacitacionApi {
     return this.api.eliminarCapacitacion(id);
   }
 
+  duplicarCapacitacion(id: number): Observable<CapacitacionModel> {
+    return this.api.duplicarCapacitacion(id);
+  }
+
   listarModulos(capacitacionId: number): Observable<Modulo[]> {
     return this.api.listarModulosPorCapacitacion(capacitacionId);
   }

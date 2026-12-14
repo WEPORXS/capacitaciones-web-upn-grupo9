@@ -13,6 +13,13 @@ export const routes: Routes = [
       import('./features/quiz/pages/quiz-unirse/quiz-unirse').then((m) => m.QuizUnirse)
   },
   {
+    path: 'asistencia/registrar',
+    loadComponent: () =>
+      import('./features/asistencia/pages/asistencia-registrar/asistencia-registrar').then(
+        (m) => m.AsistenciaRegistrar
+      )
+  },
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () =>
@@ -21,13 +28,25 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        redirectTo: 'capacitaciones'
+        redirectTo: 'inicio'
+      },
+      {
+        path: 'inicio',
+        loadComponent: () =>
+          import('./features/inicio/pages/inicio/inicio').then((m) => m.Inicio)
       },
       {
         path: 'capacitaciones',
         loadComponent: () =>
           import('./features/capacitaciones/pages/capacitacion/capacitacion').then(
             (m) => m.Capacitacion
+          )
+      },
+      {
+        path: 'calendario',
+        loadComponent: () =>
+          import('./features/calendario/pages/calendario/calendario').then(
+            (m) => m.Calendario
           )
       },
       {
@@ -49,11 +68,25 @@ export const routes: Routes = [
         canActivate: [gestorPerfilesGuard],
         loadComponent: () =>
           import('./features/perfiles/pages/perfil/perfil').then((m) => m.Perfil)
+      },
+      {
+        path: 'asistencia',
+        canActivate: [gestorPerfilesGuard],
+        loadComponent: () =>
+          import('./features/asistencia/pages/asistencia-panel/asistencia-panel').then(
+            (m) => m.AsistenciaPanel
+          )
+      },
+      {
+        path: 'reportes',
+        canActivate: [gestorPerfilesGuard],
+        loadComponent: () =>
+          import('./features/reportes/pages/reportes/reportes').then((m) => m.Reportes)
       }
     ]
   },
   {
     path: '**',
-    redirectTo: 'capacitaciones'
+    redirectTo: 'inicio'
   }
 ];

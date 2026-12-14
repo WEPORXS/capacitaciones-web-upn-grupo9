@@ -42,6 +42,9 @@
                 {{ wsConectado() ? 'En vivo' : 'Conectando...' }}
               </span>
               <span class="fw-bold" style="color: #0f172a;">{{ sala.capacitacionCodigo }} · {{ sala.capacitacionTitulo }}</span>
+              @if (sala.nombreTurno) {
+                <span class="badge bg-dark rounded-pill px-3 py-2" style="font-size: 0.74rem;">{{ sala.nombreTurno }}</span>
+              }
             </div>
 
             <div class="d-flex align-items-center gap-2">
@@ -335,6 +338,12 @@
                 <option [ngValue]="c.capacitacionId">{{ c.codigo }} — {{ c.titulo }}</option>
               }
             </select>
+            <input type="text"
+                   class="form-control form-control-sm"
+                   style="max-width: 260px; min-height: 38px; border-radius: 10px;"
+                   maxlength="120"
+                   [(ngModel)]="nombreTurnoInput"
+                   placeholder="Turno / Grupo (ej. Turno 1 · 3:00 pm)">
             <span class="ms-auto small text-muted">{{ preguntas().length }} pregunta(s) listas</span>
           </div>
 
@@ -506,6 +515,9 @@
                 ← Volver al historial
               </button>
               <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn-quiz-ghost" (click)="imprimirActaSstSunafil(rep)">
+                  <i class="bi bi-file-earmark-text me-1"></i> Acta SST (SUNAFIL)
+                </button>
                 <button type="button" class="btn-quiz-ghost" (click)="imprimirReportePdf(rep)">
                   <i class="bi bi-filetype-pdf text-danger me-1"></i> Imprimir / PDF
                 </button>
@@ -520,7 +532,12 @@
               <div class="quiz-kpi-card dark">
                 <div class="quiz-kpi-label">ACIERTO GLOBAL</div>
                 <div class="quiz-kpi-val">{{ rep.porcentajeAciertoGlobal }}%</div>
-                <div class="quiz-kpi-sub">PIN {{ rep.pin }} · {{ rep.capacitacionCodigo }}</div>
+                <div class="quiz-kpi-sub">
+                  PIN {{ rep.pin }} · {{ rep.capacitacionCodigo }}
+                  @if (rep.nombreTurno) {
+                    · {{ rep.nombreTurno }}
+                  }
+                </div>
               </div>
               <div class="quiz-kpi-card">
                 <div class="quiz-kpi-label">PARTICIPANTES</div>
@@ -612,7 +629,15 @@
                       @for (s of sesionesHistorial(); track s.sesionId) {
                         <tr>
                           <td class="fw-bold">{{ s.pin }}</td>
-                          <td>{{ s.capacitacionCodigo }} · {{ s.capacitacionTitulo }}</td>
+                          <td>
+                            <div class="fw-semibold">{{ s.capacitacionCodigo }} · {{ s.capacitacionTitulo }}</div>
+                            @if (s.nombreTurno) {
+                              <span class="badge bg-dark-subtle text-dark mt-1">{{ s.nombreTurno }}</span>
+                            }
+                            @if (s.fechaCreacion) {
+                              <div class="text-muted" style="font-size: 0.74rem;">{{ s.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}</div>
+                            }
+                          </td>
                           <td>{{ s.totalParticipantes }}</td>
                           <td><strong>{{ s.porcentajeAciertoGlobal }}%</strong></td>
                           <td><span class="badge bg-light text-dark border">{{ s.estado }}</span></td>

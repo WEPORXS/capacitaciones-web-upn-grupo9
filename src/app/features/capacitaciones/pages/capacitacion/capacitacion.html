@@ -141,6 +141,13 @@
                       <div class="cap-card-actions">
                         <button type="button"
                                 class="cap-icon-btn"
+                                title="Duplicar capacitación"
+                                [disabled]="duplicandoId() === cap.capacitacionId"
+                                (click)="duplicarCapacitacion(cap); $event.stopPropagation()">
+                          <i class="bi bi-copy"></i>
+                        </button>
+                        <button type="button"
+                                class="cap-icon-btn"
                                 title="Editar capacitación"
                                 (click)="cargarEdicion(cap); $event.stopPropagation()">
                           <i class="bi bi-pencil"></i>
@@ -185,6 +192,15 @@
                       </span>
                     }
 
+                    @if (obtenerEtiquetaHorario(cap); as etHorario) {
+                      <span class="cap-group-chip"
+                            [style.background]="estaBloqueadaPorHorario(cap) ? '#fef2f2' : '#f0fdf4'"
+                            [style.color]="estaBloqueadaPorHorario(cap) ? '#991b1b' : '#166534'"
+                            [style.borderColor]="estaBloqueadaPorHorario(cap) ? '#fecaca' : '#bbf7d0'">
+                        <i class="bi bi-calendar-event"></i> {{ etHorario }}
+                      </span>
+                    }
+
                     @if (!puedeEditar() && obtenerEvaluacionPrevia(cap.capacitacionId!); as evPrevia) {
                       <span class="mini-score-pill" [ngClass]="evPrevia.aprobado ? 'passed' : 'failed'">
                         {{ evPrevia.puntaje }} / 20
@@ -197,10 +213,20 @@
                     <span class="cap-min-grade">
                       Nota mín: <strong>{{ cap.notaMinima }}/20</strong>
                     </span>
-                    <button type="button" class="btn-open-course" (click)="abrirAulaVirtual(cap)">
-                      <span>Abrir Curso</span>
-                      <i class="bi bi-arrow-right"></i>
-                    </button>
+                    @if (estaBloqueadaPorHorario(cap)) {
+                      <button type="button"
+                              class="btn-open-course"
+                              disabled
+                              style="opacity: 0.6; cursor: not-allowed;">
+                        <i class="bi bi-lock-fill"></i>
+                        <span>Fuera de horario</span>
+                      </button>
+                    } @else {
+                      <button type="button" class="btn-open-course" (click)="abrirAulaVirtual(cap)">
+                        <span>Abrir Curso</span>
+                        <i class="bi bi-arrow-right"></i>
+                      </button>
+                    }
                   </div>
                 </div>
               </article>
@@ -250,11 +276,10 @@
         </div>
 
         <!-- ========================================================= -->
-        <!-- COLUMNA DERECHA: DRAWER CREAR/EDITAR O ÚLTIMAS NOTAS      -->
+        <!-- COLUMNA DERECHA: DRAWER CREAR/EDITAR (SOLO AL ABRIR FORM) -->
         <!-- ========================================================= -->
-        <aside class="cap-side-col" [class.drawer-mode]="mostrarFormulario() && puedeEditar()">
-
-          @if (mostrarFormulario() && puedeEditar()) {
+        @if (mostrarFormulario() && puedeEditar()) {
+          <aside class="cap-side-col drawer-mode">
             <!-- PANEL LATERAL DERECHO: CREAR / EDITAR CAPACITACIÓN -->
             <div class="cap-side-card">
               <div class="d-flex justify-content-between align-items-start mb-3">
@@ -418,41 +443,8 @@
                 </button>
               </div>
             </div>
-          } @else {
-            <!-- RESUMEN LATERAL LIMPIO: ÚLTIMAS EVALUACIONES -->
-            <div class="cap-side-card">
-              <div class="d-flex justify-content-between align-items-center pb-2 mb-2 border-bottom"
-                   style="border-color: #f1f5f9 !important;">
-                <span class="fw-bold" style="color: #0f172a; font-size: 0.92rem;">
-                  {{ puedeEditar() ? 'Últimas evaluaciones' : 'Mis calificaciones' }}
-                </span>
-                <span style="font-size: 0.73rem; color: #94a3b8; font-weight: 500;">Escala 0 - 20</span>
-              </div>
-
-              @for (ev of misEvaluaciones().slice(0, 6); track ev.evaluacionId) {
-                <div class="recent-eval-item">
-                  <div class="text-truncate">
-                    <div class="fw-semibold text-truncate" style="font-size: 0.83rem; color: #0f172a;">
-                      {{ ev.tituloCapacitacion }}
-                    </div>
-                    <div class="text-truncate" style="font-size: 0.74rem; color: #94a3b8;">
-                      {{ ev.nombreAlumno }}
-                    </div>
-                  </div>
-                  <span class="mini-score-pill flex-shrink-0" [ngClass]="ev.aprobado ? 'passed' : 'failed'">
-                    {{ ev.puntaje }} / 20
-                  </span>
-                </div>
-              } @empty {
-                <div class="text-center py-4 text-muted small">
-                  <i class="bi bi-clipboard-check fs-3 d-block mb-1" style="color: #cbd5e1;"></i>
-                  Sin evaluaciones registradas aún.
-                </div>
-              }
-            </div>
-          }
-
-        </aside>
+          </aside>
+        }
       </div>
 
     </div>
