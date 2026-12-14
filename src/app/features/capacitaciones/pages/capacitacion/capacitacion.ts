@@ -49,6 +49,7 @@ export class Capacitacion implements OnInit {
 
   mostrarFormulario = signal(false);
   guardandoCurso = signal(false);
+  duplicandoId = signal<number | null>(null);
   subiendoPortada = signal(false);
   editandoId = signal<number | null>(null);
   portadaUrlInput = '';
@@ -575,7 +576,67 @@ export class Capacitacion implements OnInit {
     });
   }
 
+  duplicarCapacitacion(cap: CapacitacionModel): void {
+    if (!cap.capacitacionId || this.duplicandoId() !== null) return;
+    if (!confirm(`¿Duplicar "${cap.titulo}" con todos sus módulos, preguntas y quiz?`)) return;
+
+    this.errorMsg.set('');
+    this.mensaje.set('');
+    this.duplicandoId.set(cap.capacitacionId);
+
+    this.api.duplicarCapacitacion(cap.capacitacionId).subscribe({
+      next: (copia) => {
+        this.duplicandoId.set(null);
+        this.mensaje.set(`Capacitación duplicada como "${copia.codigo} — ${copia.titulo}".`);
+        this.cargarCatalogo(0);
+      },
+      error: (err) => {
+        this.duplicandoId.set(null);
+        this.errorMsg.set(err.error?.message || 'No se pudo duplicar la capacitación.');
+      }
+    });
+  }
+
+  obtenerEstadoHorario(cap: CapacitacionModel): 'PROXIMA' | 'FINALIZADA' | 'EN_CURSO' | 'SIN_FECHA' {
+    if (!cap.fechaInicio && !cap.fechaFin) return 'SIN_FECHA';
+    const ahora = new Date();
+    const inicio = cap.fechaInicio ? new Date(cap.fechaInicio) : null;
+    const fin = cap.fechaFin ? new Date(cap.fechaFin) : null;
+    if (inicio && ahora < inicio) return 'PROXIMA';
+    if (fin && ahora > fin) return 'FINALIZADA';
+    return 'EN_CURSO';
+  }
+
+  estaBloqueadaPorHorario(cap: CapacitacionModel): boolean {
+    if (this.puedeEditar()) return false;
+    const st = this.obtenerEstadoHorario(cap);
+    return st === 'PROXIMA' || st === 'FINALIZADA';
+  }
+
+  obtenerEtiquetaHorario(cap: CapacitacionModel): string | null {
+    const st = this.obtenerEstadoHorario(cap);
+    if (st === 'SIN_FECHA') return null;
+    const fmt = (iso?: string | null) => {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    };
+    if (st === 'PROXIMA') return `Inicia ${fmt(cap.fechaInicio)}`;
+    if (st === 'FINALIZADA') return `Finalizó ${fmt(cap.fechaFin)}`;
+    if (cap.fechaFin) return `Disponible hasta ${fmt(cap.fechaFin)}`;
+    return `Desde ${fmt(cap.fechaInicio)}`;
+  }
+
   abrirAulaVirtual(cap: CapacitacionModel): void {
+    if (this.estaBloqueadaPorHorario(cap)) {
+      const etiqueta = this.obtenerEtiquetaHorario(cap);
+      this.errorMsg.set(
+        `Esta capacitación no está disponible en este momento (${etiqueta || 'fuera de horario programado'}).`
+      );
+      return;
+    }
+    this.errorMsg.set('');
     this.cursoActivo.set(cap);
   }
 

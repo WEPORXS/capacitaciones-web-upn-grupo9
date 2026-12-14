@@ -1,0 +1,445 @@
+<div class="ini-page">
+  <!-- HERO BANNER MODERNO CON ANILLO DE PROGRESO SVG -->
+  <section class="ini-hero">
+    <div class="ini-hero-glow" aria-hidden="true"></div>
+
+    <div class="ini-hero-copy">
+      <div class="ini-hero-pills">
+        <span class="ini-hero-role-pill">
+          @if (esAdmin()) {
+            Administración Global
+          } @else if (esCreador()) {
+            Panel de Creador
+          } @else {
+            Mi Campus
+          }
+        </span>
+        <span class="ini-hero-date">{{ fechaHoyTexto() }}</span>
+      </div>
+
+      <h1 class="ini-hero-title">{{ saludo() }}, {{ primerNombre() }}</h1>
+
+      <p class="ini-hero-sub">
+        @if (esAdmin()) {
+          Tienes <strong>{{ gestorTotalCursos() }} capacitaciones activas</strong> y
+          <strong>{{ gestorTotalColaboradores() }} colaboradores</strong> en seguimiento.
+        } @else if (esCreador()) {
+          Gestionas <strong>{{ gestorTotalCursos() }} capacitaciones</strong> y
+          <strong>{{ gestorTotalGrupos() }} grupos</strong> con un promedio de
+          <strong>{{ gestorPromedioGlobal() | number:'1.1-1' }} / 20</strong>.
+        } @else {
+          @if (alumnoTotalPendientes() > 0) {
+            Tienes <strong>{{ alumnoTotalPendientes() }} capacitación(es) pendiente(s)</strong> por completar. ¡Sigue avanzando!
+          } @else {
+            ¡Excelente trabajo! Estás al día con todas tus capacitaciones asignadas.
+          }
+        }
+      </p>
+
+      <div class="ini-hero-actions">
+        <a routerLink="/capacitaciones" class="ini-hero-btn-primary">
+          <span>{{ esGestor() ? 'Gestionar capacitaciones' : 'Continuar aprendiendo' }}</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"/>
+            <polyline points="12 5 19 12 12 19"/>
+          </svg>
+        </a>
+        <a routerLink="/calendario" class="ini-hero-btn-glass">
+          Calendario ({{ proximasEnCalendario().length }})
+        </a>
+        @if (esGestor()) {
+          <a routerLink="/quiz-vivo" class="ini-hero-btn-glass">
+            Quiz en Vivo
+          </a>
+        }
+      </div>
+    </div>
+
+    <!-- Anillo circular de progreso SVG -->
+    <div class="ini-hero-gauge" aria-label="Indicador principal de avance">
+      <svg class="ini-ring-svg" viewBox="0 0 124 124" width="124" height="124">
+        <circle class="ini-ring-bg" cx="62" cy="62" r="50"></circle>
+        <circle class="ini-ring-fg"
+                cx="62" cy="62" r="50"
+                [attr.stroke-dasharray]="ringCircunferencia"
+                [attr.stroke-dashoffset]="ringDashOffset()"></circle>
+      </svg>
+      <div class="ini-ring-center">
+        <strong class="ini-ring-pct">{{ porcentajeHero() }}%</strong>
+        <span class="ini-ring-lbl">{{ esAlumno() ? 'Avance' : 'Aprobación' }}</span>
+      </div>
+    </div>
+  </section>
+
+  @if (errorMsg()) {
+    <div class="ini-alert-danger">{{ errorMsg() }}</div>
+  }
+
+  @if (cargando()) {
+    <div class="ini-card ini-loading">Cargando resumen de inicio...</div>
+  } @else {
+    <!-- ===================================================== -->
+    <!-- VISTA 1: ALUMNO                                       -->
+    <!-- ===================================================== -->
+    @if (esAlumno()) {
+      <!-- Bento Grid de KPIs clicables -->
+      <section class="ini-bento-grid" aria-label="Resumen rápido">
+        <a routerLink="/capacitaciones" class="ini-bento-card">
+          <span class="ini-bento-icon icon-emerald" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+          </span>
+          <span class="ini-bento-label">Aprobadas</span>
+          <strong class="ini-bento-val">{{ alumnoTotalAprobadas() }} <small>/ {{ alumnoTotalAsignadas() }}</small></strong>
+        </a>
+
+        <a routerLink="/capacitaciones" class="ini-bento-card">
+          <span class="ini-bento-icon icon-amber" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+          </span>
+          <span class="ini-bento-label">Pendientes</span>
+          <strong class="ini-bento-val">{{ alumnoTotalPendientes() }}</strong>
+        </a>
+
+        <a routerLink="/evaluaciones" class="ini-bento-card">
+          <span class="ini-bento-icon icon-dark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+            </svg>
+          </span>
+          <span class="ini-bento-label">Mi promedio</span>
+          <strong class="ini-bento-val">{{ alumnoPromedio() | number:'1.1-1' }} <small>/ 20</small></strong>
+        </a>
+
+        <a routerLink="/calendario" class="ini-bento-card">
+          <span class="ini-bento-icon icon-crimson" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+          </span>
+          <span class="ini-bento-label">Próximas citas</span>
+          <strong class="ini-bento-val">{{ proximasEnCalendario().length }}</strong>
+        </a>
+      </section>
+
+      <!-- Tarjetas Visuales con Portada: Capacitaciones Pendientes -->
+      <section class="ini-card">
+        <div class="ini-card-head">
+          <div>
+            <h2 class="ini-section-title">Continuar capacitaciones</h2>
+            <p class="ini-section-sub">Tus cursos asignados listos para avanzar hoy.</p>
+          </div>
+          <a routerLink="/capacitaciones" class="ini-link">Ver catálogo completo →</a>
+        </div>
+
+        @if (alumnoCursosPendientes().length === 0) {
+          <div class="ini-empty">
+            ¡Felicidades! Completaste todas tus capacitaciones asignadas.
+          </div>
+        } @else {
+          <div class="ini-visual-courses">
+            @for (cap of alumnoCursosPendientes().slice(0, 3); track cap.capacitacionId; let i = $index) {
+              @let portada = extraerPortada(cap);
+              <article class="ini-course-card">
+                <div class="ini-course-cover"
+                     [style.backgroundImage]="portada ? 'url(' + portada + ')' : obtenerGradientePortada(i)">
+                  <span class="ini-cover-code">{{ cap.codigo }}</span>
+                  <span class="ini-cover-level">{{ cap.nivel }}</span>
+                </div>
+                <div class="ini-course-body">
+                  <h3 class="ini-course-title">{{ cap.titulo }}</h3>
+                  <p class="ini-course-meta">
+                    @if (cap.fechaFin) {
+                      Disponible hasta {{ formatearFechaCorta(cap.fechaFin) }}
+                    } @else {
+                      Nota mínima aprobatoria: {{ cap.notaMinima }}/20
+                    }
+                  </p>
+                  <a routerLink="/capacitaciones" class="ini-course-cta">Abrir curso →</a>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Logros e Insignias + Agenda / Notas -->
+      <div class="ini-two-col">
+        <section class="ini-card">
+          <div class="ini-card-head">
+            <div>
+              <h2 class="ini-section-title">Mis logros e insignias</h2>
+              <p class="ini-section-sub">{{ alumnoInsigniasLogradas() }} de {{ alumnoInsignias().length }} desbloqueadas</p>
+            </div>
+          </div>
+
+          <div class="ini-badges-grid">
+            @for (ins of alumnoInsignias(); track ins.id) {
+              <div class="ini-badge-item" [class.unlocked]="ins.desbloqueada" [attr.data-tema]="ins.tema">
+                <span class="ini-badge-icon" aria-hidden="true">
+                  @if (ins.desbloqueada) {
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="8" r="6"/>
+                      <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
+                    </svg>
+                  } @else {
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                  }
+                </span>
+                <div class="ini-badge-title">{{ ins.titulo }}</div>
+                <div class="ini-badge-desc">{{ ins.descripcion }}</div>
+                <span class="ini-badge-state">{{ ins.desbloqueada ? 'Desbloqueada' : 'Por lograr' }}</span>
+              </div>
+            }
+          </div>
+        </section>
+
+        <div class="ini-stack">
+          <section class="ini-card">
+            <div class="ini-card-head">
+              <h2 class="ini-section-title">Mis últimas notas</h2>
+              <a routerLink="/evaluaciones" class="ini-link">Ver todas</a>
+            </div>
+            @if (ultimasEvaluaciones().length === 0) {
+              <div class="ini-empty">Aún no has rendido evaluaciones.</div>
+            } @else {
+              <div class="ini-list">
+                @for (ev of ultimasEvaluaciones(); track ev.evaluacionId) {
+                  <div class="ini-list-row">
+                    <div class="min-w-0">
+                      <div class="ini-row-title">{{ ev.tituloCapacitacion }}</div>
+                      <div class="ini-row-sub">{{ formatearFechaCorta(ev.fechaEvaluacion) }}</div>
+                    </div>
+                    <span class="ini-score" [class.ok]="ev.aprobado" [class.bad]="!ev.aprobado">
+                      {{ ev.puntaje }} / 20
+                    </span>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+
+          <section class="ini-card">
+            <div class="ini-card-head">
+              <h2 class="ini-section-title">Próximas en calendario</h2>
+              <a routerLink="/calendario" class="ini-link">Abrir</a>
+            </div>
+            @if (proximasEnCalendario().length === 0) {
+              <div class="ini-empty">Sin fechas programadas próximamente.</div>
+            } @else {
+              <div class="ini-list">
+                @for (cap of proximasEnCalendario(); track cap.capacitacionId) {
+                  <div class="ini-list-row">
+                    <div class="min-w-0">
+                      <div class="ini-row-title">{{ cap.titulo }}</div>
+                      <div class="ini-row-sub">
+                        {{ cap.fechaInicio ? 'Inicia: ' + formatearFechaCorta(cap.fechaInicio) : 'Hasta: ' + formatearFechaCorta(cap.fechaFin) }}
+                      </div>
+                    </div>
+                    <span class="ini-pill-soft">{{ cap.codigo }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        </div>
+      </div>
+    }
+
+    <!-- ===================================================== -->
+    <!-- VISTA 2: ADMIN Y CREADOR                              -->
+    <!-- ===================================================== -->
+    @if (esGestor()) {
+      <!-- Bento Grid de Accesos Rápidos con Contadores en Vivo -->
+      <section class="ini-bento-grid" aria-label="Accesos rápidos e indicadores">
+        <a routerLink="/capacitaciones" class="ini-bento-card">
+          <span class="ini-bento-icon icon-dark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+            </svg>
+          </span>
+          <span class="ini-bento-label">{{ esAdmin() ? 'Capacitaciones activas' : 'Mis capacitaciones' }}</span>
+          <strong class="ini-bento-val">{{ gestorTotalCursos() }}</strong>
+        </a>
+
+        <a routerLink="/perfiles" class="ini-bento-card">
+          <span class="ini-bento-icon icon-emerald" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+            </svg>
+          </span>
+          <span class="ini-bento-label">{{ esAdmin() ? 'Colaboradores activos' : 'Mis grupos' }}</span>
+          <strong class="ini-bento-val">{{ esAdmin() ? gestorTotalColaboradores() : gestorTotalGrupos() }}</strong>
+        </a>
+
+        <a routerLink="/evaluaciones" class="ini-bento-card">
+          <span class="ini-bento-icon icon-amber" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+          </span>
+          <span class="ini-bento-label">Pendientes por rendir</span>
+          <strong class="ini-bento-val">{{ gestorTotalPendientes() }}</strong>
+        </a>
+
+        <a routerLink="/evaluaciones" class="ini-bento-card">
+          <span class="ini-bento-icon icon-crimson" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="3" width="16" height="18" rx="2"/>
+              <path d="m9 13 2 2 4-4"/>
+            </svg>
+          </span>
+          <span class="ini-bento-label">Evaluaciones rendidas</span>
+          <strong class="ini-bento-val">{{ gestorTotalEvaluaciones() }}</strong>
+        </a>
+      </section>
+
+      <div class="ini-two-col">
+        <!-- Columna izquierda: Semáforo de cumplimiento + Actividad por Creador (ADMIN) -->
+        <div class="ini-stack">
+          <section class="ini-card">
+            <div class="ini-card-head">
+              <div>
+                <h2 class="ini-section-title">Semáforo de cumplimiento por curso</h2>
+                <p class="ini-section-sub">Verde ≥ 80% · Ámbar 50–79% · Rojo &lt; 50%</p>
+              </div>
+              <a routerLink="/evaluaciones" class="ini-link">Ver reportes →</a>
+            </div>
+
+            @if (seguimientoCursos().length === 0) {
+              <div class="ini-empty">Aún no hay capacitaciones con seguimiento registrado.</div>
+            } @else {
+              <div class="ini-list">
+                @for (rep of seguimientoCursos(); track rep.capacitacionId) {
+                  @let pct = porcentajeCumplimientoCurso(rep);
+                  @let sem = nivelSemaforo(pct);
+                  <div class="ini-course-stat">
+                    <div class="ini-course-stat-top">
+                      <div class="min-w-0">
+                        <span class="ini-code me-2">{{ rep.codigo }}</span>
+                        <span class="ini-row-title d-inline">{{ rep.titulo }}</span>
+                      </div>
+                      <span class="ini-sem-badge" [attr.data-sem]="sem">{{ pct }}%</span>
+                    </div>
+                    <div class="ini-progress-track">
+                      <div class="ini-progress-fill" [attr.data-sem]="sem" [style.width.%]="pct"></div>
+                    </div>
+                    <div class="ini-course-stat-foot">
+                      <span>Aprobados: <strong>{{ rep.totalAprobados }}</strong> / {{ rep.totalAsignados }}</span>
+                      <span>Pendientes: <strong>{{ rep.totalPendientes }}</strong></span>
+                      <span>Prom: <strong>{{ rep.promedioNotas | number:'1.1-1' }}</strong></span>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+
+          @if (esAdmin() && resumenPorCreador().length > 0) {
+            <section class="ini-card">
+              <div class="ini-card-head">
+                <div>
+                  <h2 class="ini-section-title">Actividad por Creador / Instructor</h2>
+                  <p class="ini-section-sub">Cursos publicados y tasa de aprobación lograda por cada instructor.</p>
+                </div>
+              </div>
+              <div class="ini-table-wrap">
+                <table class="ini-table">
+                  <thead>
+                    <tr>
+                      <th>Creador</th>
+                      <th>Cursos</th>
+                      <th>Evaluados</th>
+                      <th>Aprobación</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (cr of resumenPorCreador(); track cr.nombre) {
+                      <tr>
+                        <td class="fw-semibold">{{ cr.nombre }}</td>
+                        <td>{{ cr.totalCursos }}</td>
+                        <td>{{ cr.totalEvaluados }}</td>
+                        <td>
+                          <span class="ini-sem-badge" [attr.data-sem]="nivelSemaforo(cr.tasaAprobacion)">
+                            {{ cr.tasaAprobacion }}%
+                          </span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
+        </div>
+
+        <!-- Columna derecha: Agenda próxima + Últimas evaluaciones -->
+        <div class="ini-stack">
+          <section class="ini-card">
+            <div class="ini-card-head">
+              <h2 class="ini-section-title">Agenda próxima</h2>
+              <a routerLink="/calendario" class="ini-link">Programar →</a>
+            </div>
+            @if (proximasEnCalendario().length === 0) {
+              <div class="ini-empty">No hay capacitaciones programadas en calendario.</div>
+            } @else {
+              <div class="ini-list">
+                @for (cap of proximasEnCalendario(); track cap.capacitacionId) {
+                  <div class="ini-list-row">
+                    <div class="min-w-0">
+                      <div class="ini-row-title">{{ cap.titulo }}</div>
+                      <div class="ini-row-sub">
+                        {{ cap.fechaInicio ? 'Inicia: ' + formatearFechaCorta(cap.fechaInicio) : 'Hasta: ' + formatearFechaCorta(cap.fechaFin) }}
+                      </div>
+                    </div>
+                    <span class="ini-pill-soft">{{ cap.codigo }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+
+          <section class="ini-card">
+            <div class="ini-card-head">
+              <h2 class="ini-section-title">Últimas evaluaciones</h2>
+              <a routerLink="/evaluaciones" class="ini-link">Ver todas →</a>
+            </div>
+            @if (ultimasEvaluaciones().length === 0) {
+              <div class="ini-empty">Aún no se registran evaluaciones.</div>
+            } @else {
+              <div class="ini-list">
+                @for (ev of ultimasEvaluaciones(); track ev.evaluacionId) {
+                  <div class="ini-list-row">
+                    <div class="min-w-0">
+                      <div class="ini-row-title">{{ ev.nombreAlumno }}</div>
+                      <div class="ini-row-sub">{{ ev.tituloCapacitacion }}</div>
+                    </div>
+                    <span class="ini-score" [class.ok]="ev.aprobado" [class.bad]="!ev.aprobado">
+                      {{ ev.puntaje }} / 20
+                    </span>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        </div>
+      </div>
+    }
+  }
+</div>

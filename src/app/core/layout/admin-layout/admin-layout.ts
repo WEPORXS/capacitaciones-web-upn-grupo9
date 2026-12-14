@@ -6,11 +6,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { ApiService } from '../../services/api.service';
+import { AvisoPrivacidadModal } from '../../../shared/components/aviso-privacidad-modal/aviso-privacidad-modal';
 
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, RouterLinkActive, AvisoPrivacidadModal],
   templateUrl: './admin-layout.html',
   styleUrl: './admin-layout.css'
 })
@@ -26,6 +27,7 @@ export class AdminLayout {
   rutaActual = signal(this.router.url);
 
   modalMiClaveAbierto = signal(false);
+  modalPrivacidadAbierto = signal(false);
   guardandoMiClave = signal(false);
   verClaves = signal(false);
   passwordActualInput = '';
@@ -65,6 +67,12 @@ export class AdminLayout {
 
   obtenerNombreSeccionActiva(): string {
     const url = this.rutaActual();
+    if (url.includes('/inicio')) {
+      return 'Inicio';
+    }
+    if (url.includes('/calendario')) {
+      return 'Calendario';
+    }
     if (url.includes('/quiz-vivo')) {
       return 'Quiz en Vivo';
     }
@@ -73,6 +81,12 @@ export class AdminLayout {
     }
     if (url.includes('/perfiles')) {
       return this.authService.hasRole('ADMIN') ? 'Usuarios y Grupos' : 'Mis Alumnos y Grupos';
+    }
+    if (url.includes('/asistencia')) {
+      return 'Asistencia QR';
+    }
+    if (url.includes('/reportes')) {
+      return 'Reportes';
     }
     return 'Capacitaciones';
   }
@@ -106,6 +120,12 @@ export class AdminLayout {
   cerrarModalMiClave(): void {
     if (this.guardandoMiClave()) return;
     this.modalMiClaveAbierto.set(false);
+  }
+
+  abrirModalPrivacidad(): void {
+    this.menuPerfilAbierto.set(false);
+    this.menuMovilAbierto.set(false);
+    this.modalPrivacidadAbierto.set(true);
   }
 
   cerrarSesion(): void {

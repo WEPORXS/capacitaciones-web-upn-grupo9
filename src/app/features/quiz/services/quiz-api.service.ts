@@ -42,8 +42,11 @@ export class QuizApiService {
   }
 
   // ===== SESIONES EN VIVO (CREADOR / PROYECTOR) =====
-  crearSesion(capacitacionId: number): Observable<QuizEstadoVivo> {
-    const params = new HttpParams().set('capacitacionId', capacitacionId);
+  crearSesion(capacitacionId: number, nombreTurno?: string | null): Observable<QuizEstadoVivo> {
+    let params = new HttpParams().set('capacitacionId', capacitacionId);
+    if (nombreTurno && nombreTurno.trim()) {
+      params = params.set('nombreTurno', nombreTurno.trim());
+    }
     return this.http.post<QuizEstadoVivo>(`${this.quizBase}/sesiones`, null, { params });
   }
 

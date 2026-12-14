@@ -34,7 +34,7 @@ interface CropRect {
   h: number;
 }
 
-type PlataformaVideo = 'YOUTUBE' | 'TIKTOK' | 'INSTAGRAM';
+type PlataformaVideo = 'YOUTUBE' | 'TIKTOK' | 'INSTAGRAM' | 'DRIVE';
 
 interface VideoEmbedInfo {
   plataforma: PlataformaVideo;
@@ -764,6 +764,17 @@ export class AulaVirtual implements OnInit, OnDestroy {
       return { plataforma: 'INSTAGRAM', embedUrl: `https://www.instagram.com/${tipo}/${ig[2]}/embed`, vertical: true };
     }
 
+    const drive =
+      url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]{10,})/i) ||
+      url.match(/drive\.google\.com\/(?:open|uc)\?(?:[^#\s]*&)?id=([a-zA-Z0-9_-]{10,})/i);
+    if (drive) {
+      return {
+        plataforma: 'DRIVE',
+        embedUrl: `https://drive.google.com/file/d/${drive[1]}/preview`,
+        vertical: false
+      };
+    }
+
     return null;
   }
 
@@ -788,7 +799,7 @@ export class AulaVirtual implements OnInit, OnDestroy {
       this.errorVideoEditor.set(
         this.esEnlaceCortoTiktok(url)
           ? 'Los enlaces cortos de TikTok (vm.tiktok.com) no se pueden incrustar: abre el video en el navegador y copia el enlace largo (tiktok.com/@usuario/video/123…).'
-          : 'No reconozco ese enlace. Usa un enlace de video de YouTube, TikTok o Instagram (publicación o reel).'
+          : 'No reconozco ese enlace. Usa un enlace de video de Google Drive, YouTube, TikTok o Instagram.'
       );
       return false;
     }
@@ -1389,8 +1400,18 @@ export class AulaVirtual implements OnInit, OnDestroy {
     return /^https?:\/\//i.test(url) && !/localhost|127\.0\.0\.1/i.test(url);
   }
 
+  private normalizarUrlSegura(url: string): string {
+    if (!url) return '';
+    const limpia = url.trim();
+    if (/^http:\/\//i.test(limpia) && !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(limpia)) {
+      return limpia.replace(/^http:\/\//i, 'https://');
+    }
+    return limpia;
+  }
+
   obtenerUrlVisorOfficeOnline(url: string): SafeResourceUrl {
-    const officeUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`;
+    const segura = this.normalizarUrlSegura(url);
+    const officeUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(segura)}`;
     return this.sanitizer.bypassSecurityTrustResourceUrl(officeUrl);
   }
 
@@ -1404,16 +1425,16 @@ export class AulaVirtual implements OnInit, OnDestroy {
     if (this.esVisorEmbebible(arc)) {
       this.visorPorSubmodulo.update((mapa) => ({ ...mapa, [submoduloId]: arc }));
     } else {
-      window.open(arc.url, '_blank');
+      window.open(this.normalizarUrlSegura(arc.url), '_blank');
     }
   }
 
   obtenerUrlDescarga(arc: ArchivoAdjunto): string {
-    return `${arc.url}?descargar=true&nombre=${encodeURIComponent(arc.nombre)}`;
+    return `${this.normalizarUrlSegura(arc.url)}?descargar=true&nombre=${encodeURIComponent(arc.nombre)}`;
   }
 
   sanitizarRecursoUrl(url: string): SafeResourceUrl {
-    return this.sanitizer.bypassSecurityTrustResourceUrl(url);
+    return this.sanitizer.bypassSecurityTrustResourceUrl(this.normalizarUrlSegura(url));
   }
 
   iconoDocumento(tipo: string): string {

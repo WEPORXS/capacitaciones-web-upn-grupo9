@@ -16,7 +16,7 @@
     <!-- Marca Superior (ÚNICO toque de color rojo de marca en todo el sidebar) -->
     <div class="campus-sidebar-header">
       <a class="campus-brand"
-         routerLink="/capacitaciones"
+         routerLink="/inicio"
          (click)="menuMovilAbierto.set(false)"
          title="SHOHÍN · CapacitaLab">
         <span class="campus-brand-iso" aria-hidden="true">
@@ -50,6 +50,18 @@
         <div class="campus-group-label">CAMPUS</div>
         <nav class="campus-nav-list" aria-label="Módulos del campus">
           <a class="campus-nav-item"
+             routerLink="/inicio"
+             routerLinkActive="active"
+             title="Inicio"
+             (click)="menuMovilAbierto.set(false)">
+            <svg class="campus-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+              <polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+            <span class="campus-nav-text">Inicio</span>
+          </a>
+
+          <a class="campus-nav-item"
              routerLink="/capacitaciones"
              routerLinkActive="active"
              title="Capacitaciones"
@@ -59,6 +71,20 @@
               <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
             </svg>
             <span class="campus-nav-text">Capacitaciones</span>
+          </a>
+
+          <a class="campus-nav-item"
+             routerLink="/calendario"
+             routerLinkActive="active"
+             title="Calendario"
+             (click)="menuMovilAbierto.set(false)">
+            <svg class="campus-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            <span class="campus-nav-text">Calendario</span>
           </a>
 
           <a class="campus-nav-item"
@@ -107,6 +133,34 @@
                 {{ authService.hasRole('ADMIN') ? 'Usuarios y Grupos' : 'Mis Alumnos y Grupos' }}
               </span>
             </a>
+
+            <a class="campus-nav-item"
+               routerLink="/asistencia"
+               routerLinkActive="active"
+               title="Asistencia QR"
+               (click)="menuMovilAbierto.set(false)">
+              <svg class="campus-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7"/>
+                <rect x="14" y="3" width="7" height="7"/>
+                <rect x="3" y="14" width="7" height="7"/>
+                <path d="M14 14h3v3h-3z"/>
+                <path d="M20 14v7h-6"/>
+              </svg>
+              <span class="campus-nav-text">Asistencia QR</span>
+            </a>
+
+            <a class="campus-nav-item"
+               routerLink="/reportes"
+               routerLinkActive="active"
+               title="Reportes"
+               (click)="menuMovilAbierto.set(false)">
+              <svg class="campus-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="20" x2="18" y2="10"/>
+                <line x1="12" y1="20" x2="12" y2="4"/>
+                <line x1="6" y1="20" x2="6" y2="14"/>
+              </svg>
+              <span class="campus-nav-text">Reportes</span>
+            </a>
           </nav>
         </div>
       }
@@ -126,6 +180,17 @@
           <path d="m15.5 7.5 3 3L22 7l-3-3"/>
         </svg>
         <span class="campus-nav-text">Cambiar contraseña</span>
+      </button>
+
+      <button type="button"
+              class="campus-nav-item campus-nav-btn"
+              title="Aviso de Privacidad"
+              (click)="abrirModalPrivacidad()">
+        <svg class="campus-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+        <span class="campus-nav-text">Privacidad</span>
       </button>
 
       <!-- Contraer / Expandir menú (solo Desktop) -->
@@ -197,7 +262,7 @@
       <div class="campus-topbar-inner">
         <!-- Izquierda Móvil (< 992px): Marca compacta SHOHÍN con isotipo rojo -->
         <a class="campus-mobile-brand d-flex d-lg-none"
-           routerLink="/capacitaciones">
+           routerLink="/inicio">
           <svg width="24" height="18" viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <path d="M22 6L38 24L22 42L6 24L22 6Z" stroke="#9B111E" stroke-width="5.6" stroke-linejoin="round"/>
             <path d="M36 6L52 24L36 42" stroke="#9B111E" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -251,6 +316,14 @@
                     <span>Cambiar contraseña</span>
                   </button>
 
+                  <button type="button" class="campus-dropdown-item" (click)="abrirModalPrivacidad()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                      <path d="m9 12 2 2 4-4"/>
+                    </svg>
+                    <span>Aviso de privacidad</span>
+                  </button>
+
                   <div class="campus-dropdown-sep"></div>
 
                   <button type="button" class="campus-dropdown-item" (click)="cerrarSesion()">
@@ -278,6 +351,17 @@
 
 <!-- Bottom Tab Bar Fija en Móvil (< 992px, estilo app nativa de miaula.pe) -->
 <nav class="campus-bottom-bar d-lg-none" aria-label="Navegación rápida móvil">
+  <a class="campus-tab-item"
+     routerLink="/inicio"
+     routerLinkActive="active"
+     (click)="menuMovilAbierto.set(false)">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+      <polyline points="9 22 9 12 15 12 15 22"/>
+    </svg>
+    <span>Inicio</span>
+  </a>
+
   <a class="campus-tab-item"
      routerLink="/capacitaciones"
      routerLinkActive="active"
@@ -424,3 +508,7 @@
     </div>
   </div>
 }
+
+<app-aviso-privacidad-modal
+  [abierto]="modalPrivacidadAbierto()"
+  (cerrar)="modalPrivacidadAbierto.set(false)" />

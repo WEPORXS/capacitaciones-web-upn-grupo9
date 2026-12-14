@@ -1,0 +1,95 @@
+@if (abierto) {
+  <div class="priv-backdrop" (click)="cerrarModal()">
+    <div class="priv-modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="privModalTitle"
+         (click)="$event.stopPropagation()">
+
+      <!-- Cabecera -->
+      <div class="priv-header">
+        <div class="priv-header-left">
+          <span class="priv-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </span>
+          <div>
+            <h2 id="privModalTitle" class="priv-title">Aviso de Privacidad y Uso Interno</h2>
+            <p class="priv-sub">
+              {{ nombreEmpresa }} · Ley N.º 29733 (Perú) · Actualizado: {{ ultimaActualizacion }}
+            </p>
+          </div>
+        </div>
+        <button type="button" class="priv-close" aria-label="Cerrar aviso" (click)="cerrarModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Contenido Legal (editable en este único archivo) -->
+      <div class="priv-body">
+        <p class="priv-intro">
+          En cumplimiento de la <strong>Ley N.º 29733 — Ley de Protección de Datos Personales</strong> y su Reglamento,
+          <strong>{{ nombreEmpresa }}</strong> informa a sus colaboradores sobre el tratamiento de los datos personales
+          registrados en esta plataforma interna de capacitaciones.
+        </p>
+
+        <section class="priv-section">
+          <h3>1. Datos recopilados y finalidad laboral</h3>
+          <p>
+            Se registran únicamente los datos necesarios para la gestión de formación interna (Art. 14.5 de la Ley N.º 29733):
+            nombre completo, correo corporativo, área o grupo asignado, progreso en módulos, calificaciones de evaluaciones
+            y resultados de quizzes en vivo.
+          </p>
+          <p>
+            Su finalidad es exclusivamente formativa, seguimiento de cumplimiento de capacitaciones internas, Seguridad y
+            Salud en el Trabajo (SST) y respaldo ante auditorías laborales o de calidad.
+          </p>
+        </section>
+
+        <section class="priv-section">
+          <h3>2. Confidencialidad del material interno</h3>
+          <p>
+            Los documentos, manuales, presentaciones, videos y evaluaciones disponibles en este portal son propiedad
+            confidencial de <strong>{{ nombreEmpresa }}</strong> y de uso estrictamente interno. Queda prohibida su
+            reproducción no autorizada, grabación de pantalla o difusión externa.
+          </p>
+        </section>
+
+        <section class="priv-section">
+          <h3>3. Acceso, seguridad y almacenamiento técnico</h3>
+          <ul>
+            <li>El acceso está restringido por roles: solo el colaborador, su instructor asignado y el área administradora pueden consultar el avance correspondiente.</li>
+            <li>Las contraseñas se almacenan cifradas (BCrypt) y las comunicaciones viajan encriptadas mediante HTTPS.</li>
+            <li>La plataforma utiliza almacenamiento local del navegador únicamente para mantener la sesión activa, sin cookies publicitarias ni rastreadores de terceros.</li>
+            <li>La cuenta es personal e intransferible; recuerda cerrar sesión si utilizas equipos compartidos.</li>
+          </ul>
+        </section>
+
+        <section class="priv-section">
+          <h3>4. Conservación y Derechos ARCO</h3>
+          <p>
+            Los registros académicos se conservan durante la relación laboral y por el plazo adicional exigido por la
+            normativa laboral y de SST aplicable. Al cesar el vínculo laboral, la cuenta se desactiva manteniendo la
+            trazabilidad histórica exigida por ley.
+          </p>
+          <p>
+            Puedes ejercer tus derechos de <strong>Acceso, Rectificación, Cancelación y Oposición (ARCO)</strong>
+            escribiendo al área responsable en
+            <strong>{{ correoContacto }}</strong> o coordinando con Recursos Humanos.
+          </p>
+        </section>
+      </div>
+
+      <!-- Pie -->
+      <div class="priv-footer">
+        <span class="priv-footer-note">Uso exclusivo para colaboradores autorizados</span>
+        <button type="button" class="priv-btn-dark" (click)="cerrarModal()">Entendido</button>
+      </div>
+    </div>
+  </div>
+}

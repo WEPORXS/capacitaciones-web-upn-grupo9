@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { email, form, FormField, FormRoot, maxLength, minLength, required, submit } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
+import { ApiService } from '../../../../core/services/api.service';
+import { EmpresaPlanilla } from '../../../../core/models/api.models';
 import { PerfilApi } from '../../services/perfil-api';
 import { GrupoEstudio, GrupoRequest, PerfilUsuario } from '../../models/perfil-model';
 
@@ -12,9 +14,12 @@ interface NuevoPerfilForm {
   email: string;
   password: string;
   rol: string;
+  dni: string;
+  area: string;
+  planilla: string;
 }
 
-type ModoPanelDerecho = 'CERRADO' | 'NUEVO_USUARIO' | 'CAMBIAR_CLAVE' | 'FORM_GRUPO';
+type ModoPanelDerecho = 'CERRADO' | 'NUEVO_USUARIO' | 'CAMBIAR_CLAVE' | 'FORM_GRUPO' | 'FORM_PLANILLA';
 
 @Component({
   selector: 'app-perfil',
@@ -24,10 +29,19 @@ type ModoPanelDerecho = 'CERRADO' | 'NUEVO_USUARIO' | 'CAMBIAR_CLAVE' | 'FORM_GR
 })
 export class Perfil implements OnInit {
   private readonly perfilApi = inject(PerfilApi);
+  private readonly apiService = inject(ApiService);
   public readonly authService = inject(AuthService);
 
-  pestanaActiva = signal<'USUARIOS' | 'GRUPOS'>('USUARIOS');
+  pestanaActiva = signal<'USUARIOS' | 'GRUPOS' | 'PLANILLAS'>('USUARIOS');
   panelDerecho = signal<ModoPanelDerecho>('CERRADO');
+
+  // Catálogo maestro de Empresas / Planillas
+  planillas = signal<EmpresaPlanilla[]>([]);
+  editandoPlanillaId = signal<number | null>(null);
+  formPlanillaRazon = '';
+  formPlanillaRuc = '';
+  formPlanillaDireccion = '';
+  guardandoPlanilla = signal(false);
 
   // ==========================================
   // 1. GESTIÓN DE USUARIOS / ALUMNOS (SIGNAL FORMS)
@@ -36,8 +50,13 @@ export class Perfil implements OnInit {
     nombreCompleto: '',
     email: '',
     password: '',
-    rol: 'ALUMNO'
+    rol: 'ALUMNO',
+    dni: '',
+    area: '',
+    planilla: ''
   };
+
+  readonly planillasSugeridas = ['SHOHÍN S.A.', 'WULEE', 'GHA', '3517 SAC'];
 
   protected readonly datosPerfil = signal<NuevoPerfilForm>({ ...this.ESTADO_INICIAL });
 
@@ -51,6 +70,10 @@ export class Perfil implements OnInit {
 
     required(schemaPath.password, { message: 'La contraseña es obligatoria' });
     minLength(schemaPath.password, 8, { message: 'Mínimo 8 caracteres' });
+
+    maxLength(schemaPath.dni, 15, { message: 'Máximo 15 caracteres' });
+    maxLength(schemaPath.area, 80, { message: 'Máximo 80 caracteres' });
+    maxLength(schemaPath.planilla, 120, { message: 'Máximo 120 caracteres' });
   });
 
   perfiles = signal<PerfilUsuario[]>([]);
@@ -160,6 +183,13 @@ export class Perfil implements OnInit {
   ngOnInit(): void {
     this.cargarPerfiles();
     this.cargarGrupos();
+    this.cargarPlanillas();
+  }
+
+  cargarPlanillas(): void {
+    this.apiService.listarPlanillas().subscribe({
+      next: (lista) => this.planillas.set(lista || [])
+    });
   }
 
   cargarPerfiles(): void {
@@ -175,7 +205,7 @@ export class Perfil implements OnInit {
     });
   }
 
-  cambiarPestana(nueva: 'USUARIOS' | 'GRUPOS'): void {
+  cambiarPestana(nueva: 'USUARIOS' | 'GRUPOS' | 'PLANILLAS'): void {
     this.pestanaActiva.set(nueva);
     this.cerrarPanelDerecho();
   }
@@ -186,10 +216,66 @@ export class Perfil implements OnInit {
       this.formularioPerfil().reset({ ...this.ESTADO_INICIAL });
       this.verClaveNuevo.set(false);
       this.panelDerecho.set('NUEVO_USUARIO');
+    } else if (this.pestanaActiva() === 'PLANILLAS') {
+      this.editandoPlanillaId.set(null);
+      this.formPlanillaRazon = '';
+      this.formPlanillaRuc = '';
+      this.formPlanillaDireccion = '';
+      this.panelDerecho.set('FORM_PLANILLA');
     } else {
       this.cancelarEdicionGrupo();
       this.panelDerecho.set('FORM_GRUPO');
     }
+  }
+
+  iniciarEdicionPlanilla(p: EmpresaPlanilla): void {
+    this.editandoPlanillaId.set(p.planillaId || null);
+    this.formPlanillaRazon = p.razonSocial || '';
+    this.formPlanillaRuc = p.ruc || '';
+    this.formPlanillaDireccion = p.direccion || '';
+    this.panelDerecho.set('FORM_PLANILLA');
+  }
+
+  guardarPlanilla(): void {
+    const razon = this.formPlanillaRazon.trim();
+    if (!razon) {
+      this.mensajeError.set('Ingrese la razón social de la empresa / planilla.');
+      return;
+    }
+
+    this.guardandoPlanilla.set(true);
+    this.mensajeError.set('');
+    const payload: EmpresaPlanilla = {
+      razonSocial: razon,
+      ruc: this.formPlanillaRuc.trim() || null,
+      direccion: this.formPlanillaDireccion.trim() || null
+    };
+
+    const id = this.editandoPlanillaId();
+    const obs = id ? this.apiService.actualizarPlanilla(id, payload) : this.apiService.crearPlanilla(payload);
+    obs.subscribe({
+      next: () => {
+        this.guardandoPlanilla.set(false);
+        this.mensajeExito.set(id ? 'Empresa / planilla actualizada.' : 'Nueva empresa / planilla registrada.');
+        this.cerrarPanelDerecho();
+        this.cargarPlanillas();
+      },
+      error: (err) => {
+        this.guardandoPlanilla.set(false);
+        this.mensajeError.set(err.error?.message || 'No se pudo guardar la planilla.');
+      }
+    });
+  }
+
+  eliminarPlanilla(p: EmpresaPlanilla): void {
+    if (!p.planillaId || !confirm(`¿Desactivar la planilla "${p.razonSocial}"?`)) return;
+    this.apiService.eliminarPlanilla(p.planillaId).subscribe({
+      next: () => {
+        this.mensajeExito.set(`Planilla "${p.razonSocial}" desactivada.`);
+        this.cargarPlanillas();
+      },
+      error: (err) => this.mensajeError.set(err.error?.message || 'No se pudo desactivar la planilla.')
+    });
   }
 
   cerrarPanelDerecho(): void {
@@ -233,7 +319,10 @@ export class Perfil implements OnInit {
         email: valores.email,
         password: valores.password,
         rol: this.esAdmin() ? valores.rol : 'ALUMNO',
-        activo: true
+        activo: true,
+        dni: valores.dni?.trim() || undefined,
+        area: valores.area?.trim() || undefined,
+        planilla: valores.planilla?.trim() || undefined
       };
 
       try {

@@ -46,6 +46,7 @@ export interface ParticipanteRanking {
 export interface QuizEstadoVivo {
   sesionId: number;
   pin: string;
+  nombreTurno?: string | null;
   capacitacionId: number;
   capacitacionCodigo: string;
   capacitacionTitulo: string;
@@ -120,6 +121,7 @@ export interface QuizEstadisticaPregunta {
 export interface QuizReporteSesion {
   sesionId: number;
   pin: string;
+  nombreTurno?: string | null;
   capacitacionId: number;
   capacitacionCodigo: string;
   capacitacionTitulo: string;

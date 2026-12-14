@@ -4,10 +4,11 @@ import { email, form, FormField, FormRoot, required, submit } from '@angular/for
 import { firstValueFrom } from 'rxjs';
 import { AuthApi } from '../../services/auth-api';
 import { LoginRequest } from '../../models/auth-model';
+import { AvisoPrivacidadModal } from '../../../../shared/components/aviso-privacidad-modal/aviso-privacidad-modal';
 
 @Component({
   selector: 'app-login',
-  imports: [FormField, FormRoot],
+  imports: [FormField, FormRoot, AvisoPrivacidadModal],
   templateUrl: './login.html',
   styleUrl: './login.css'
 })
@@ -29,6 +30,7 @@ export class Login {
   });
 
   errorMsg = signal('');
+  modalPrivacidadAbierto = signal(false);
 
   usarDemo(correoDemo: string): void {
     this.credenciales.set({
@@ -43,7 +45,7 @@ export class Login {
     await submit(this.formularioLogin, async (field) => {
       try {
         await firstValueFrom(this.authApi.login(field().value()));
-        await this.router.navigate(['/capacitaciones']);
+        await this.router.navigate(['/inicio']);
         return;
       } catch (err: any) {
         const msg = err?.error?.message || 'Credenciales incorrectas o servicio no disponible en este momento.';

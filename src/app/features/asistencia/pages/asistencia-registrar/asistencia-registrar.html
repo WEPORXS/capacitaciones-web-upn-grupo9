@@ -1,0 +1,204 @@
+<div class="areg-shell">
+  <div class="areg-card">
+    <!-- Marca -->
+    <div class="areg-brand">
+      <svg width="26" height="20" viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M22 6L38 24L22 42L6 24L22 6Z" stroke="#9B111E" stroke-width="5.6" stroke-linejoin="round"/>
+        <path d="M36 6L52 24L36 42" stroke="#9B111E" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <div class="areg-brand-name">SHOHÍN · CapacitaLab</div>
+        <div class="areg-brand-sub">Registro de Asistencia SST</div>
+      </div>
+    </div>
+
+    @if (errorMsg()) {
+      <div class="areg-alert danger">{{ errorMsg() }}</div>
+    }
+
+    <!-- ESTADO FINAL: ASISTENCIA CONFIRMADA -->
+    @if (registroExitoso(); as reg) {
+      <div class="areg-success-box">
+        <div class="areg-success-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <h2>¡Asistencia registrada!</h2>
+        <p class="areg-success-name">{{ reg.nombreCompleto }}</p>
+        <p class="areg-success-meta">
+          DNI: {{ reg.dni }} · {{ reg.area || 'Colaborador' }}<br />
+          {{ reg.fechaRegistro | date:'dd/MM/yyyy HH:mm' }}
+        </p>
+
+        <button type="button" class="areg-btn-ghost w-100 mt-3" (click)="cambiarPersona()">
+          Registrar a otro compañero
+        </button>
+      </div>
+    } @else if (!sesionInfo()) {
+      <!-- PASO 0: INGRESAR CÓDIGO SI NO VINO POR QR -->
+      <div class="areg-section">
+        <h1 class="areg-title">Registrar asistencia</h1>
+        <p class="areg-sub">Ingresa el código de 6 dígitos proyectado por el instructor.</p>
+
+        <label class="areg-label" for="inputCodAsis">Código de sesión</label>
+        <input id="inputCodAsis"
+               type="text"
+               inputmode="numeric"
+               maxlength="8"
+               class="areg-input areg-input-code"
+               [ngModel]="codigoInput()"
+               (ngModelChange)="codigoInput.set($event)"
+               (keydown.enter)="consultarSesion()"
+               placeholder="Ej. 482910" />
+
+        <button type="button"
+                class="areg-btn-dark w-100 mt-3"
+                [disabled]="cargandoSesion()"
+                (click)="consultarSesion()">
+          {{ cargandoSesion() ? 'Verificando...' : 'Continuar' }}
+        </button>
+      </div>
+    } @else {
+      @let info = sesionInfo()!;
+
+      <!-- Encabezado de la capacitación -->
+      <div class="areg-course-banner">
+        <span class="areg-badge">{{ info.capacitacionCodigo }}</span>
+        <span class="areg-badge soft">{{ info.modalidad }}</span>
+        <h1 class="areg-course-title">{{ info.capacitacionTitulo }}</h1>
+        @if (info.nombreTurno) {
+          <div class="areg-course-turn">{{ info.nombreTurno }}</div>
+        }
+      </div>
+
+      @if (!info.sesionAbierta) {
+        <div class="areg-alert warning">
+          El registro de asistencia para esta sesión ya fue cerrado por el instructor.
+        </div>
+      } @else if (info.yaRegistrado) {
+        <div class="areg-alert success">
+          Tu asistencia con DNI <strong>{{ dniInput() }}</strong> ya fue registrada en esta sesión.
+        </div>
+        <button type="button" class="areg-btn-ghost w-100" (click)="cambiarPersona()">
+          Registrar a otro compañero
+        </button>
+      } @else {
+        <!-- PASO ÚNICO: DNI + FIRMA TÁCTIL -->
+        <div class="areg-form">
+          <div class="areg-field">
+            <label class="areg-label" for="inputDni">Número de DNI *</label>
+            <div class="areg-dni-row">
+              <input id="inputDni"
+                     type="text"
+                     inputmode="numeric"
+                     maxlength="15"
+                     class="areg-input"
+                     [ngModel]="dniInput()"
+                     (ngModelChange)="dniInput.set($event)"
+                     (keydown.enter)="buscarMiDni()"
+                     placeholder="Ingresa tus 8 dígitos" />
+              <button type="button"
+                      class="areg-btn-ghost"
+                      [disabled]="validandoDni()"
+                      (click)="buscarMiDni()">
+                {{ validandoDni() ? '...' : 'Validar' }}
+              </button>
+            </div>
+          </div>
+
+          @if (info.encontradoEnPlanilla && info.nombreEnmascarado) {
+            <div class="areg-found-pill">
+              <div>
+                <div class="areg-found-name">{{ info.nombreEnmascarado }}</div>
+                <div class="areg-found-area">
+                  {{ info.planilla ? info.planilla + ' · ' : '' }}Área: {{ info.area || 'Colaborador registrado' }}
+                </div>
+              </div>
+              <button type="button" class="areg-link-sm" (click)="cambiarPersona()">No soy yo</button>
+            </div>
+          } @else {
+            <div class="areg-field">
+              <label class="areg-label" for="inputNombre">Apellidos y Nombres *</label>
+              <input id="inputNombre"
+                     type="text"
+                     class="areg-input"
+                     [ngModel]="nombreInput()"
+                     (ngModelChange)="nombreInput.set($event)"
+                     placeholder="Escribe tu nombre completo" />
+            </div>
+
+            <div class="areg-field">
+              <label class="areg-label" for="inputPlanilla">Planilla / Empresa *</label>
+              <select id="inputPlanilla"
+                      class="areg-input"
+                      [ngModel]="planillaInput()"
+                      (ngModelChange)="planillaInput.set($event)">
+                <option value="">-- Selecciona tu empresa / planilla --</option>
+                @for (pl of planillasCatalogo(); track pl.planillaId) {
+                  <option [value]="pl.razonSocial">{{ pl.razonSocial }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="areg-field">
+              <label class="areg-label" for="inputArea">Área / Sede</label>
+              <input id="inputArea"
+                     type="text"
+                     class="areg-input"
+                     [ngModel]="areaInput()"
+                     (ngModelChange)="areaInput.set($event)"
+                     placeholder="Ej. Operaciones, Almacén, Ventas" />
+            </div>
+          }
+
+          <!-- Recuadro de firma con el dedo -->
+          <div class="areg-field">
+            <div class="areg-sig-head">
+              <label class="areg-label mb-0">Firma con el dedo *</label>
+              <button type="button" class="areg-link-sm" (click)="limpiarFirma()">Limpiar</button>
+            </div>
+            <div class="areg-sig-box">
+              <canvas #firmaCanvas
+                      width="480"
+                      height="170"
+                      class="areg-canvas"
+                      (pointerdown)="iniciarTrazo($event)"
+                      (pointermove)="moverTrazo($event)"
+                      (pointerup)="terminarTrazo($event)"
+                      (pointercancel)="terminarTrazo($event)"></canvas>
+              @if (!tieneTrazo()) {
+                <span class="areg-sig-hint">Firma aquí dentro con tu dedo</span>
+              }
+            </div>
+          </div>
+
+          <label class="areg-check">
+            <input type="checkbox"
+                   [checked]="recordarDni()"
+                   (change)="recordarDni.set(!recordarDni())" />
+            <span>Recordar mi DNI en este teléfono para futuras charlas</span>
+          </label>
+
+          <button type="button"
+                  class="areg-btn-dark w-100"
+                  [disabled]="enviando()"
+                  (click)="confirmarAsistencia()">
+            {{ enviando() ? 'Registrando...' : 'Confirmar mi asistencia' }}
+          </button>
+
+          <p class="areg-privacy-note">
+            Uso exclusivo para control interno SST (Ley N.º 29733).
+            <button type="button" class="areg-link-sm" (click)="modalPrivacidadAbierto.set(true)">
+              Ver Aviso de Privacidad
+            </button>
+          </p>
+        </div>
+      }
+    }
+  </div>
+</div>
+
+<app-aviso-privacidad-modal
+  [abierto]="modalPrivacidadAbierto()"
+  (cerrar)="modalPrivacidadAbierto.set(false)" />
